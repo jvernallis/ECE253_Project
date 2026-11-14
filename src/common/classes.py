@@ -20,7 +20,7 @@ class ClassInfo:
 
 
 def load_classes(path: str | Path = DEFAULT_CLASSES_FILE) -> list[ClassInfo]:
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         raw = yaml.safe_load(f)["classes"]
     return [ClassInfo(name=c["name"], imagenet_idx=int(c["imagenet_idx"]),
                       folder=c.get("folder", c["name"].replace(" ", "_").lower()),

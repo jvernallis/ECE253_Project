@@ -197,3 +197,46 @@ def test_runner_with_real_resnet50(env, tmp_path):
     assert mod.main_for(cfg, ["--config", cfg, "--out", str(tmp_path)]) == 0
     df = pd.read_csv(tmp_path / "synthetic" / "per_image.csv")
     assert set(df["classifier"]) == {"resnet50"} and df["prob_true"].between(0, 1).all()
+
+
+def test_make_synthetic_dataset_writes_and_classifies(env, tmp_path):
+    import numpy as np
+    from src.common.experiment import load_items, resolve_conditions, synthetic_conditions
+    from src.common.io import load_image, resize_long_side, to_uint8
+    cfg = fixture_config(env, "synthetic_dataset")
+    mod = load_script("experiments/make_synthetic_dataset.py")
+    ds, out = tmp_path / "ds", tmp_path / "res"
+    assert mod.main(["--config", cfg, "--dataset-dir", str(ds), "--out", str(out)]) == 0
+    man = pd.read_csv(ds / "manifest.csv")
+    n_cond = 1 + 2 + 2 + 2 + 2                       # clean + fixture grids (imagenet_c, eq5, eq6, composite)
+    assert len(man) == 10 * n_cond and set(man["source"]) == {"synthetic"}
+    assert all(p.startswith("synthetic_") for p in man["path"])
+    assert all((ds / p).exists() for p in man["path"])
+    # saved image == experiment-01 image for the same scene/condition (up to 8-bit rounding)
+    c = load_config(cfg)
+    it = load_items(c, ["adapt", "val", "test"])[0]
+    img = resize_long_side(load_image(it.path), c.get("working_long_side"), c.get("allow_upscale", False))
+    cond = [x for x in synthetic_conditions(img, it, resolve_conditions(c), c["seed"]) if x.ctype == "eq6"][0]
+    row = man[(man.scene_id == it.scene_id) & (man.condition == cond.name)].iloc[0]
+    assert np.array_equal(to_uint8(load_image(ds / row["path"])), to_uint8(cond.image))
+    df = _check_outputs(out / "synthetic", "synthetic", splits=("adapt", "val", "test"))
+    assert len(df) == len(man) and set(df["method"]) == {"none"}
+    assert mod.main(["--config", cfg, "--dataset-dir", str(ds), "--out", str(tmp_path / "r2"), "--eval-only"]) == 0
+
+
+@pytest.mark.parametrize("name,script,keep", [
+    ("lowlight", "03_lowlight_methods", ["none", "gamma", "msrcr_adapted"]),
+    ("blur", "02_blur_methods", ["none", "unsharp", "wiener_adapted", "wiener_oracle_psf_entropy"]),
+])
+def test_06_figures_regenerate_match_csv(env, tmp_path, name, script, keep):
+    cfg = fixture_config(env, name, keep)
+    mod = load_script(f"experiments/{script}.py")
+    assert mod.main_for(cfg, ["--config", cfg, "--mode", "all", "--out", str(tmp_path / "r")]) == 0
+    fig = load_script("experiments/06_make_figures.py")
+    out = tmp_path / "fig"
+    assert fig.main(["--config", cfg, "--results", str(tmp_path / "r" / "synthetic"), "--out", str(out),
+                     "--classifier", "dummy", "--method", keep[-2], "-k", "1"]) == 0
+    rep = json.loads((out / "figures.json").read_text())
+    assert rep["prediction_mismatches_vs_csv"] == 0
+    assert rep["figures"] and all((out / f).exists() and f.startswith("synthetic_") for f in rep["figures"])
+    assert any(f.startswith("synthetic_severity_") for f in rep["figures"])

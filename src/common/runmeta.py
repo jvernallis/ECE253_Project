@@ -56,7 +56,7 @@ def third_party_versions(repo: Path = REPO_ROOT) -> dict[str, Any]:
     f = repo / "third_party" / "versions.yaml"
     if not f.exists():
         return {}
-    with open(f) as fh:
+    with open(f, encoding="utf-8") as fh:
         return yaml.safe_load(fh) or {}
 
 
@@ -82,6 +82,6 @@ def write_run_metadata(csv_path: str | Path, cfg: dict[str, Any] | None = None,
     csv_path = Path(csv_path)
     out = csv_path.with_suffix(".meta.json")
     out.parent.mkdir(parents=True, exist_ok=True)
-    with open(out, "w") as f:
+    with open(out, "w", encoding="utf-8") as f:
         json.dump(run_metadata(cfg, extra), f, indent=2, default=str)
     return out

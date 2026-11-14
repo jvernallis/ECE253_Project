@@ -145,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         t.to_csv(out / f"{artifact}_comparison.csv", index=False)
         header = (f"# {artifact}: comparison (degraded conditions; synthetic and real rows are labeled "
                   f"by the Source column)\n\n")
-        (out / f"{artifact}_comparison.md").write_text(header + to_markdown(t))
+        (out / f"{artifact}_comparison.md").write_text(header + to_markdown(t), encoding="utf-8")
         if len(df):
             by_severity(df, args.n_boot, args.seed).to_csv(out / f"{artifact}_by_severity.csv", index=False)
         wrote += 1

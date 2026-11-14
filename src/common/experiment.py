@@ -116,6 +116,16 @@ def load_items(cfg: dict, splits: list[str]) -> list[Item]:
     return items
 
 
+def thin_scenes(items: list[Item], n: int | None) -> list[Item]:
+    """Keep n scenes spread evenly over the (class-ordered) item list, with all items of
+    each kept scene. Used to shrink the tuning set; None or n >= #scenes keeps all."""
+    scenes = list(dict.fromkeys(i.scene_id for i in items))
+    if not n or n >= len(scenes):
+        return items
+    keep = {scenes[int(k)] for k in np.linspace(0, len(scenes) - 1, n).round()}
+    return [i for i in items if i.scene_id in keep]
+
+
 # ----------------------------------------------------------------- conditions
 def synthetic_conditions(clean: np.ndarray, item: Item, specs: list[dict], seed: int) -> Iterator[Condition]:
     for spec in specs:
@@ -277,7 +287,8 @@ def tune(cfg: dict, out_dir: Path) -> dict:
     grids = cfg.get("tune") or {}
     if not grids:
         return {}
-    items = load_items(cfg, ["val"])
+    items = thin_scenes(load_items(cfg, ["val"]), cfg.get("tune_max_scenes"))
+    log.info("tuning on %d val scenes", len({i.scene_id for i in items}))
     classifiers = build_classifiers(cfg)
     sel_name = cfg.get("selection_classifier") or next(iter(classifiers))
     sel = classifiers[sel_name]
@@ -307,14 +318,15 @@ def tune(cfg: dict, out_dir: Path) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     tune_csv = out_dir / "tune_val.csv"
     pd.concat(all_rows).to_csv(tune_csv, index=False)
-    write_run_metadata(tune_csv, cfg, {"selection_classifier": sel_name})
-    (out_dir / "chosen_params.json").write_text(json.dumps(chosen, indent=2, default=str))
+    write_run_metadata(tune_csv, cfg, {"selection_classifier": sel_name,
+                                       "n_tune_scenes": len({i.scene_id for i in items})})
+    (out_dir / "chosen_params.json").write_text(json.dumps(chosen, indent=2, default=str), encoding="utf-8")
     return chosen
 
 
 def evaluate(cfg: dict, out_dir: Path) -> pd.DataFrame:
     chosen_file = out_dir / "chosen_params.json"
-    chosen = json.loads(chosen_file.read_text()) if chosen_file.exists() else {}
+    chosen = json.loads(chosen_file.read_text(encoding="utf-8")) if chosen_file.exists() else {}
     if cfg.get("tune") and not chosen:
         log.warning("no chosen_params.json in %s: using config defaults (run --mode tune first)", out_dir)
     specs = [_apply_params(m, chosen.get(m["label"], {})) for m in active_methods(cfg)]
@@ -378,13 +390,25 @@ def main_for(default_config: str, argv: list[str] | None = None, doc: str = "") 
     ap.add_argument("--mode", choices=["tune", "eval", "all"], default="eval")
     ap.add_argument("--source", choices=["imagenet", "raw"], default=None, help="override data.source")
     ap.add_argument("--out", default=None, help="override output_dir")
+    ap.add_argument("--max-per-class", type=int, default=None,
+                    help="use only the first N scenes per class in each split (a sample run); "
+                         "outputs go to <output_dir>_mpcN unless --out is given")
+    ap.add_argument("--tune-max-scenes", type=int, default=None,
+                    help="tune on only N validation scenes, spread evenly over the classes")
     args = ap.parse_args(argv)
     cfg = load_config(args.config)
+    if args.tune_max_scenes:
+        cfg["tune_max_scenes"] = args.tune_max_scenes
     if args.source:
         cfg["data"]["source"] = args.source
+    base_out = args.out or cfg["output_dir"]
+    if args.max_per_class:
+        cfg["data"]["max_per_class"] = args.max_per_class
+        if not args.out:
+            base_out = f"{base_out}_mpc{args.max_per_class}"
     seed_everything(cfg["seed"])
     tag = cfg["data"]["source"]
-    out_dir = resolve_path(args.out or cfg["output_dir"]) / ("synthetic" if tag == "imagenet" else "real")
+    out_dir = resolve_path(base_out) / ("synthetic" if tag == "imagenet" else "real")
     if args.mode in ("tune", "all"):
         tune(cfg, out_dir)
     if args.mode in ("eval", "all"):

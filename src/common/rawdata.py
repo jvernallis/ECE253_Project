@@ -50,7 +50,7 @@ def discover_scenes(root: str | Path, artifact: str) -> list[Scene]:
             mf = sdir / "meta.json"
             if mf.exists():
                 try:
-                    meta = json.loads(mf.read_text())
+                    meta = json.loads(mf.read_text(encoding="utf-8"))
                 except json.JSONDecodeError:
                     meta = {"_invalid": True}
             levels = {lv: p for lv in LEVELS if (p := find_image(sdir, lv)) is not None}
