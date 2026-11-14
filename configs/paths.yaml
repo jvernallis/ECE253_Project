@@ -1,0 +1,29 @@
+# Base config included by every experiment config.
+seed: 253
+device: auto            # auto = cuda, then mps, then cpu
+classes_file: configs/classes.yaml
+
+paths:
+  imagenet_subset: data/external/imagenet_val30   # built by experiments/prepare_imagenet_subset.py
+  gopro: data/external/GoPro
+  lol: data/external/LOL
+  raw: data/raw
+  splits: data/splits
+  results: results
+  weights_dir: third_party/weights
+
+# Restoration runs at this working resolution, BEFORE classifier preprocessing.
+working_long_side: 1024
+allow_upscale: false    # ImageNet images (~500 px) are not upscaled
+
+classifiers:
+  resnet50: {weights: IMAGENET1K_V2}   # primary (proposal)
+  vit_b_16: {weights: IMAGENET1K_V1}   # secondary (our extension)
+batch_size: 32
+
+splits:
+  fractions: [0.6, 0.2, 0.2]   # adapt / val / test, by scene, stratified by class
+
+bootstrap:
+  n_boot: 2000
+  ci: 0.95

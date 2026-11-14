@@ -1,0 +1,14 @@
+# Experiment 01: unprocessed accuracy vs severity (Stage 2, ImageNet subset).
+include: [paths.yaml, degradations.yaml]
+output_dir: results/01_baseline
+data:
+  source: imagenet
+  artifact: none
+eval_splits: [adapt, val, test]   # no tuning here, so all 1500 images are reported
+conditions:
+  - {type: clean}
+  - {use: imagenet_c}
+  - {use: eq5}
+  - {use: eq6}
+methods:
+  - {label: none, type: none}

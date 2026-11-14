@@ -1,0 +1,52 @@
+# Experiment 03 (member B, Jesse): low light.
+include: [paths.yaml, degradations.yaml]
+output_dir: results/03_lowlight
+data:
+  source: imagenet
+  artifact: lowlight
+  levels: [lv1, lv2, lv3]
+  include_ref: true
+eval_splits: [test]
+
+conditions:
+  - {type: clean}
+  - {use: eq6}
+
+retinex_fixed: &retinex_fixed {scales: [15, 80, 250], mapping: fixed, black_pct: 1.0, white_pct: 99.0}
+retinex_auto: &retinex_auto {scales: [15, 80, 250], mapping: auto, target_median: 0.45, black_pct: 1.0, white_pct: 99.0}
+
+methods:
+  - {label: none, type: none}
+  - {label: histeq, type: histeq}
+  - {label: gamma, type: gamma, gamma: 0.4545}
+  # unmodified conventional: MSRCR with fixed final mapping, no denoising
+  - {label: msrcr_unmodified, type: retinex, retinex: *retinex_fixed, denoiser: none, sigma_mode: none}
+  # adapted (ours): sigma-adaptive BM3D BEFORE Retinex + median-luma auto exposure
+  - {label: msrcr_adapted, type: retinex, retinex: *retinex_auto, denoiser: bm3d, sigma_mode: adaptive,
+     sigma_factor: 1.0, order: denoise_first}
+  # ablations (one change at a time from msrcr_adapted)
+  - {label: msrcr_adapted_no_denoise, type: retinex, retinex: *retinex_auto, denoiser: none, sigma_mode: none}
+  - {label: msrcr_adapted_fixed_sigma, type: retinex, retinex: *retinex_auto, denoiser: bm3d, sigma_mode: fixed,
+     fixed_sigma: 0.02}
+  - {label: msrcr_adapted_enhance_first, type: retinex, retinex: *retinex_auto, denoiser: bm3d,
+     sigma_mode: adaptive, order: enhance_first}
+  - {label: msrcr_fixed_map_denoise, type: retinex, retinex: *retinex_fixed, denoiser: bm3d, sigma_mode: adaptive}
+  # learned
+  - {label: zerodce_released, type: zerodce, weights: third_party/weights/zerodce/Epoch99.pth}
+  - {label: zerodce_finetuned, type: zerodce, weights: results/checkpoints/zerodce_E0.6.pth, enabled: false}
+
+tune:                              # validation split only
+  gamma: {gamma: [0.3, 0.4545, 0.6]}
+  msrcr_adapted: {retinex.target_median: [0.3, 0.4, 0.5, 0.6], sigma_factor: [0.75, 1.0, 1.5]}
+
+zerodce_finetune:
+  init_weights: third_party/weights/zerodce/Epoch99.pth
+  exposure: 0.6                    # E: tuned on validation by fine-tuning one checkpoint per value
+  exposure_grid: [0.4, 0.5, 0.6, 0.7]
+  output: "results/checkpoints/zerodce_E{E}.pth"
+  size: 256
+  epochs: 10
+  batch_size: 8
+  lr: 1.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 0.1

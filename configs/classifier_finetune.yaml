@@ -1,0 +1,23 @@
+# Classifier-side baseline (experiments/classifier_finetune/). The ONLY config in
+# which a classifier is trained; results are labeled method=classifier_finetune.
+include: [paths.yaml, degradations.yaml]
+output_dir: results/classifier_finetune
+data:
+  source: imagenet
+eval_splits: [test]
+classifier_finetune:
+  arch: resnet50
+  pretrained: true
+  freeze_backbone: false
+  epochs: 3
+  lr: 1.0e-4
+  batch_size: 32
+  p_clean: 0.2
+  checkpoint_dir: results/checkpoints
+  artifacts:                       # train/eval conditions per artifact
+    blur:
+      conditions: [{type: clean}, {use: eq5}, {use: imagenet_c}]
+    lowlight:
+      conditions: [{type: clean}, {use: eq6}]
+    composite:
+      conditions: [{type: clean}, {use: composite}]

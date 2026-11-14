@@ -1,0 +1,29 @@
+# Synthetic degradation grids (Eq. 5 and Eq. 6 of the proposal). Single source of
+# truth: experiment configs reference these with `- {use: eq6}` (overrides allowed).
+# These are initial design values, not results; revisit them in Stage 2 after
+# looking at the unprocessed accuracy curves (01_baseline_synthetic).
+degradations:
+  imagenet_c:
+    type: imagenet_c
+    severities: [1, 2, 3, 4, 5]
+  eq5:
+    type: eq5
+    lengths: [5, 10, 15, 20, 30, 40]   # pixels at the working resolution
+    angle: random                      # uniform in [0, 180), seeded per image
+    noise_sigma: 0.005
+  eq6:
+    type: eq6
+    Q: 2000                            # photons at full scale (logged with every row)
+    levels:                            # level 1 = mildest
+      - {kappa: 0.50, gamma: 1.2, sigma: 0.005}
+      - {kappa: 0.25, gamma: 1.4, sigma: 0.010}
+      - {kappa: 0.12, gamma: 1.6, sigma: 0.015}
+      - {kappa: 0.06, gamma: 1.8, sigma: 0.020}
+      - {kappa: 0.03, gamma: 2.0, sigma: 0.025}
+  composite:
+    type: composite                    # Eq. 5 (noise-free) then Eq. 6
+    Q: 2000
+    combos:
+      - {L: 10, kappa: 0.25, gamma: 1.4, sigma: 0.010}
+      - {L: 20, kappa: 0.12, gamma: 1.6, sigma: 0.015}
+      - {L: 30, kappa: 0.06, gamma: 1.8, sigma: 0.020}

@@ -1,0 +1,16 @@
+# Python 3.11 (conda env "ece253"). Versions pinned to what Stage 1 was tested with.
+torch==2.15.0
+torchvision==0.29.2
+numpy==2.4.6
+scipy==1.17.1
+scikit-image==0.26.0
+opencv-python-headless==5.0.0.93
+pandas==3.1.1
+matplotlib==3.11.2
+PyYAML==6.0.3
+pillow==13.0.0
+pytest==9.2.0
+bm3d==4.0.3
+# imagecorruptions imports pkg_resources, which setuptools>=80 no longer ships.
+imagecorruptions==1.1.2
+setuptools<80

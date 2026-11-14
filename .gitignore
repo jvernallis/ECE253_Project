@@ -1,0 +1,36 @@
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Claude Code personal settings
+.claude/settings.local.json
+# Project instructions for Claude Code: kept local for now (remove this line to commit it)
+CLAUDE.md
+
+# Datasets (never commit raw data)
+data/raw/*
+data/external/*
+!data/raw/.gitkeep
+!data/external/.gitkeep
+
+# Model weights and checkpoints
+third_party/weights/
+*.pth
+*.pt
+*.ckpt
+checkpoints/
+
+# Large outputs (CSV summaries and small figures in results/ are committed)
+results/**/images/
+results/**/*.npy
+results/**/*.npz
+results/**/checkpoints/
+*.log

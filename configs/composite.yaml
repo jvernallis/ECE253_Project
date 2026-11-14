@@ -1,0 +1,49 @@
+# Experiment 04: both artifacts. Cascade order A (enhance -> deblur) vs B (deblur -> enhance).
+include: [paths.yaml, degradations.yaml]
+output_dir: results/04_composite
+data:
+  source: imagenet
+  artifact: composite
+  levels: [lv1]
+  include_ref: true
+eval_splits: [test]
+selection_classifier: resnet50
+
+conditions:
+  - {type: clean}
+  - {use: composite}
+
+enh_conv: &enh_conv
+  label: enh
+  type: retinex
+  retinex: {scales: [15, 80, 250], mapping: auto, target_median: 0.45}
+  denoiser: bm3d
+  sigma_mode: adaptive
+deb_conv: &deb_conv
+  label: deb
+  type: deconv
+  method: wiener
+  selection: entropy
+  grid: [0.001, 0.003, 0.01, 0.03, 0.1]
+  psf_kwargs: {crop_mode: roi, crop_size: 512, welch_window: 256}
+enh_learned: &enh_learned {label: enh, type: zerodce, weights: third_party/weights/zerodce/Epoch99.pth}
+deb_learned: &deb_learned {label: deb, type: nafnet, weights: third_party/weights/nafnet/NAFNet-GoPro-width64.pth}
+gates: &gates {enabled: true, luma_max: 0.25, sigma_min: 0.03, blur_min_L: 4.0, blur_min_score: 0.70}
+
+methods:
+  - {label: none, type: none}
+  - {label: conv_A_enhance_then_deblur, type: cascade, order: enhance_then_deblur, enhance: *enh_conv, deblur: *deb_conv}
+  - {label: conv_B_deblur_then_enhance, type: cascade, order: deblur_then_enhance, enhance: *enh_conv, deblur: *deb_conv}
+  - {label: conv_A_gated, type: cascade, order: enhance_then_deblur, enhance: *enh_conv, deblur: *deb_conv, gates: *gates}
+  - {label: conv_B_gated, type: cascade, order: deblur_then_enhance, enhance: *enh_conv, deblur: *deb_conv, gates: *gates}
+  - {label: learned_A_zerodce_then_nafnet, type: cascade, order: enhance_then_deblur, enhance: *enh_learned, deblur: *deb_learned}
+  - {label: learned_B_nafnet_then_zerodce, type: cascade, order: deblur_then_enhance, enhance: *enh_learned, deblur: *deb_learned}
+  - {label: enhance_only_conv, type: retinex, retinex: {scales: [15, 80, 250], mapping: auto, target_median: 0.45},
+     denoiser: bm3d, sigma_mode: adaptive}
+
+tune:                              # validation split only
+  conv_A_gated: {gates.luma_max: [0.15, 0.25, 0.35], gates.blur_min_score: [0.65, 0.70, 0.75]}
+  conv_B_gated: {gates.luma_max: [0.15, 0.25, 0.35], gates.blur_min_score: [0.65, 0.70, 0.75]}
+
+registration:
+  output_csv: results/registration/composite_registration.csv

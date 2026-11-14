@@ -1,0 +1,67 @@
+# Experiment 02 (member A, Moira): motion blur.
+# Synthetic (Stage 2): data.source = imagenet. Real (Stage 3): --source raw.
+include: [paths.yaml, degradations.yaml]
+output_dir: results/02_blur
+data:
+  source: imagenet
+  artifact: blur
+  levels: [lv1, lv2, lv3]
+  include_ref: true
+eval_splits: [test]
+selection_classifier: resnet50     # entropy is computed with the primary classifier
+
+conditions:                        # synthetic only
+  - {type: clean}
+  - {use: eq5}
+  - {use: imagenet_c}
+
+psf_full: &psf_full {crop_mode: full, crop_size: 1024, welch_window: 256}
+psf_roi: &psf_roi {crop_mode: roi, crop_size: 512, welch_window: 256}
+k_grid: &k_grid [0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1]
+it_grid: &it_grid [5, 10, 20, 30, 50]
+
+methods:
+  - {label: none, type: none}
+  - {label: unsharp, type: unsharp, radius: 2.0, amount: 1.0}
+  # unmodified conventional: full-frame PSF estimate, one fixed K / iteration count
+  - {label: wiener_unmodified, type: deconv, method: wiener, selection: fixed, param: 0.01, psf_kwargs: *psf_full}
+  - {label: rl_unmodified, type: deconv, method: rl, selection: fixed, param: 20, psf_kwargs: *psf_full}
+  # adapted conventional (ours): ROI PSF estimate + per-image min-entropy choice
+  - {label: wiener_adapted, type: deconv, method: wiener, selection: entropy, grid: *k_grid, psf_kwargs: *psf_roi}
+  - {label: rl_adapted, type: deconv, method: rl, selection: entropy, grid: *it_grid, psf_kwargs: *psf_roi}
+  # comparison: PSNR-chosen parameters (needs aligned reference; synthetic / registered only)
+  - {label: wiener_psnr_select, type: deconv, method: wiener, selection: psnr, grid: *k_grid, psf_kwargs: *psf_roi}
+  # ablations
+  - {label: wiener_roi_fixed, type: deconv, method: wiener, selection: fixed, param: 0.01, psf_kwargs: *psf_roi}
+  - {label: wiener_full_entropy, type: deconv, method: wiener, selection: entropy, grid: *k_grid, psf_kwargs: *psf_full}
+  - {label: wiener_oracle_psf_entropy, type: deconv, method: wiener, selection: entropy, grid: *k_grid,
+     psf: true, only_conditions: [eq5]}
+  # learned
+  - {label: nafnet_released, type: nafnet, weights: third_party/weights/nafnet/NAFNet-GoPro-width64.pth}
+  - {label: nafnet_finetuned, type: nafnet, weights: results/checkpoints/nafnet_finetuned.pth, enabled: false}
+
+tune:                              # validation split only
+  unsharp: {amount: [0.5, 1.0, 2.0], radius: [1.0, 2.0, 4.0]}
+  wiener_unmodified: {param: *k_grid}
+  rl_unmodified: {param: *it_grid}
+  wiener_roi_fixed: {param: *k_grid}
+
+registration:                      # real blur pairs (Stage 3)
+  max_residual: 0.10
+  max_side: 512
+  smooth_sigma: 2.0
+  iterations: 200
+  output_csv: results/registration/blur_registration.csv
+
+nafnet_finetune:
+  use_real_pairs: true             # set false if registration is unreliable (say so in the report)
+  init_weights: third_party/weights/nafnet/NAFNet-GoPro-width64.pth
+  output: results/checkpoints/nafnet_finetuned.pth
+  crop: 256
+  samples_per_epoch: 400
+  epochs: 3
+  batch_size: 4
+  lr: 1.0e-5
+  synthetic_fraction: 0.5
+  synthetic_L_range: [5, 40]
+  synthetic_noise_sigma: 0.005

@@ -1,0 +1,16 @@
+# Pinned third-party code (logged into every results .meta.json by src/common/runmeta.py)
+nafnet:
+  repo: https://github.com/megvii-research/NAFNet
+  commit: 2b4af71ebe098a92a75910c233a3965a3e93ede4
+  files: [basicsr/models/archs/NAFNet_arch.py, basicsr/models/archs/local_arch.py,
+          basicsr/models/archs/arch_util.py (LayerNorm2d excerpt)]
+  license: MIT
+  weights: NAFNet-GoPro-width64.pth (Google Drive id 1S0PVRbyTakYY9a82kujgZLbMihfNBLfC)
+  weights_sha256: 329d3ab4077b8d6b7ff61de376e483714667960bf85be027bf4335cda701196f
+zerodce:
+  repo: https://github.com/Li-Chongyi/Zero-DCE
+  commit: e0f4adc54d0f23348c4a9b84acc08fe8778d5bfd
+  files: [Zero-DCE_code/model.py, Zero-DCE_code/Myloss.py]
+  license: "README: academic research only, CC BY-NC 4.0 (no LICENSE file in repo)"
+  weights: Zero-DCE_code/snapshots/Epoch99.pth
+  weights_sha256: a4395acb874f320375d9704997cef874eaaaaa26a1777ceb29a92b70f74c3612

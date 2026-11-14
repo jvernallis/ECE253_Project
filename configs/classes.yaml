@@ -1,0 +1,37 @@
+# 30 everyday object classes shared by both members.
+# `name` must equal torchvision's ImageNet-1k category name at `imagenet_idx`
+# (checked by tests/test_classes.py and experiments/00_check_classes.py).
+# `folder` is the class folder name used under data/raw/<artifact>/<folder>/.
+# `confusable` lists nearby ImageNet classes that count as WRONG under the
+# one-to-one rule (documented so the report can explain these errors).
+classes:
+  - {name: banana,              imagenet_idx: 954, folder: banana}
+  - {name: orange,              imagenet_idx: 950, folder: orange}
+  - {name: lemon,               imagenet_idx: 951, folder: lemon}
+  - {name: Granny Smith,        imagenet_idx: 948, folder: granny_smith}
+  - {name: coffee mug,          imagenet_idx: 504, folder: coffee_mug, confusable: [968]}   # cup
+  - {name: water bottle,        imagenet_idx: 898, folder: water_bottle, confusable: [899]} # water jug
+  - {name: wine bottle,         imagenet_idx: 907, folder: wine_bottle}
+  - {name: beer bottle,         imagenet_idx: 440, folder: beer_bottle}
+  - {name: teapot,              imagenet_idx: 849, folder: teapot}
+  - {name: frying pan,          imagenet_idx: 567, folder: frying_pan}
+  - {name: toaster,             imagenet_idx: 859, folder: toaster}
+  - {name: backpack,            imagenet_idx: 414, folder: backpack}
+  - {name: laptop,              imagenet_idx: 620, folder: laptop, confusable: [681]}       # notebook
+  - {name: computer keyboard,   imagenet_idx: 508, folder: computer_keyboard}
+  - {name: mouse,               imagenet_idx: 673, folder: computer_mouse}                  # "mouse, computer mouse"
+  - {name: remote control,      imagenet_idx: 761, folder: remote_control}
+  - {name: cellular telephone,  imagenet_idx: 487, folder: cell_phone}
+  - {name: analog clock,        imagenet_idx: 409, folder: analog_clock}
+  - {name: digital watch,       imagenet_idx: 531, folder: digital_watch}
+  - {name: sunglasses,          imagenet_idx: 837, folder: sunglasses, confusable: [836]}   # "sunglass"
+  - {name: umbrella,            imagenet_idx: 879, folder: umbrella}
+  - {name: running shoe,        imagenet_idx: 770, folder: running_shoe}
+  - {name: sock,                imagenet_idx: 806, folder: sock}
+  - {name: padlock,             imagenet_idx: 695, folder: padlock}
+  - {name: screwdriver,         imagenet_idx: 784, folder: screwdriver}
+  - {name: ballpoint,           imagenet_idx: 418, folder: ballpoint_pen}
+  - {name: toilet tissue,       imagenet_idx: 999, folder: toilet_tissue}
+  - {name: soap dispenser,      imagenet_idx: 804, folder: soap_dispenser}
+  - {name: table lamp,          imagenet_idx: 846, folder: table_lamp}
+  - {name: pillow,              imagenet_idx: 721, folder: pillow}
