@@ -1,0 +1,52 @@
+{
+  "method_compared": "msrcr_adapted",
+  "classifier_for_selection": "resnet50",
+  "examples": [
+    {
+      "scene_id": "imagenet/lemon/05504095897663",
+      "condition": "eq6_l4",
+      "group": "fixed",
+      "dp": 0.2534705977886915
+    },
+    {
+      "scene_id": "imagenet/beer_bottle/1149439853393295",
+      "condition": "eq6_l3",
+      "group": "fixed",
+      "dp": 0.07925589755177498
+    },
+    {
+      "scene_id": "imagenet/computer_mouse/070510609941639",
+      "condition": "eq6_l2",
+      "group": "broke",
+      "dp": -0.7074438780546188
+    },
+    {
+      "scene_id": "imagenet/cell_phone/348729328093929",
+      "condition": "eq6_l5",
+      "group": "broke",
+      "dp": -0.4727206826210022
+    },
+    {
+      "scene_id": "imagenet/padlock/001588647275236",
+      "condition": "eq6_l4",
+      "group": "unrecovered",
+      "dp": 0.1187131479382515
+    },
+    {
+      "scene_id": "imagenet/table_lamp/027366859753955",
+      "condition": "eq6_l2",
+      "group": "unrecovered",
+      "dp": 0.08854837715625763
+    }
+  ],
+  "figures": [
+    "synthetic_example_fixed_00_lemon_eq6_l4.png",
+    "synthetic_example_fixed_01_beer_bottle_eq6_l3.png",
+    "synthetic_example_broke_02_computer_mouse_eq6_l2.png",
+    "synthetic_example_broke_03_cell_phone_eq6_l5.png",
+    "synthetic_example_unrecovered_04_padlock_eq6_l4.png",
+    "synthetic_example_unrecovered_05_table_lamp_eq6_l2.png",
+    "synthetic_severity_eq6_lemon.png"
+  ],
+  "prediction_mismatches_vs_csv": 0
+}

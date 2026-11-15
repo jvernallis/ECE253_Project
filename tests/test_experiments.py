@@ -185,6 +185,19 @@ def test_05_report_tables_from_fixture_csv(tmp_path):
     assert set(ok["method"]) == {"none", "unsharp", "wiener_adapted"}
     assert ok.loc[ok.method == "none", "delta_top1_vs_none"].abs().max() < 1e-12
     assert "not run" in (out / "lowlight_comparison.md").read_text()
+    # sample-run suffix + excluded classifier-side baseline
+    (tmp_path / "results" / "02_blur").rename(tmp_path / "results" / "02_blur_mpc1")
+    ft = tmp_path / "results" / "classifier_finetune_mpc1" / "blur" / "synthetic"
+    ft.mkdir(parents=True)
+    pd.DataFrame([dict(r, method="classifier_finetune", classifier="resnet50_ft_blur") for r in rows[:4]]
+                 ).to_csv(ft / "per_image.csv", index=False)
+    out2 = tmp_path / "tables2"
+    assert mod.main(["--results", str(tmp_path / "results"), "--out", str(out2), "--n-boot", "50",
+                     "--suffix", "_mpc1", "--exclude-classifier-finetune"]) == 0
+    t2 = pd.read_csv(out2 / "blur_comparison.csv")
+    assert set(t2[t2.status == "ok"]["method"]) == {"none", "unsharp", "wiener_adapted"}
+    assert t2.loc[t2.method == "classifier_finetune", "status"].tolist() == ["excluded"]
+    assert "_mpc1" in (out2 / "blur_comparison.md").read_text(encoding="utf-8")
 
 
 @pytest.mark.weights

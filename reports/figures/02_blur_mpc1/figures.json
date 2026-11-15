@@ -1,0 +1,53 @@
+{
+  "method_compared": "wiener_adapted",
+  "classifier_for_selection": "resnet50",
+  "examples": [
+    {
+      "scene_id": "imagenet/ballpoint_pen/072806777325369",
+      "condition": "eq5_L20",
+      "group": "fixed",
+      "dp": 0.7642204128205776
+    },
+    {
+      "scene_id": "imagenet/padlock/001588647275236",
+      "condition": "eq5_L15",
+      "group": "fixed",
+      "dp": 0.6187481712549925
+    },
+    {
+      "scene_id": "imagenet/banana/0287702090232014",
+      "condition": "imagenet_c_s3",
+      "group": "broke",
+      "dp": -0.5392931923270226
+    },
+    {
+      "scene_id": "imagenet/frying_pan/089618620816676",
+      "condition": "imagenet_c_s3",
+      "group": "broke",
+      "dp": -0.49527837336063385
+    },
+    {
+      "scene_id": "imagenet/toilet_tissue/150774118979163",
+      "condition": "eq5_L15",
+      "group": "unrecovered",
+      "dp": 0.2572431741282344
+    },
+    {
+      "scene_id": "imagenet/laptop/0461621834961665",
+      "condition": "eq5_L10",
+      "group": "unrecovered",
+      "dp": 0.21645306050777435
+    }
+  ],
+  "figures": [
+    "synthetic_example_fixed_00_ballpoint_pen_eq5_L20.png",
+    "synthetic_example_fixed_01_padlock_eq5_L15.png",
+    "synthetic_example_broke_02_banana_imagenet_c_s3.png",
+    "synthetic_example_broke_03_frying_pan_imagenet_c_s3.png",
+    "synthetic_example_unrecovered_04_toilet_tissue_eq5_L15.png",
+    "synthetic_example_unrecovered_05_laptop_eq5_L10.png",
+    "synthetic_severity_eq5_ballpoint_pen.png",
+    "synthetic_severity_imagenet_c_ballpoint_pen.png"
+  ],
+  "prediction_mismatches_vs_csv": 0
+}

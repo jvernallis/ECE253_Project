@@ -1,0 +1,15 @@
+{
+  "unsharp": {
+    "amount": 2.0,
+    "radius": 4.0
+  },
+  "wiener_unmodified": {
+    "param": 0.001
+  },
+  "rl_unmodified": {
+    "param": 30
+  },
+  "wiener_roi_fixed": {
+    "param": 0.001
+  }
+}
