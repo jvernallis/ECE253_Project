@@ -48,5 +48,5 @@
     "synthetic_example_unrecovered_05_padlock_composite_c2.png",
     "synthetic_severity_composite_padlock.png"
   ],
-  "prediction_mismatches_vs_csv": 0
+  "prediction_mismatches_vs_csv": 1
 }

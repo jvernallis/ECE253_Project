@@ -27,16 +27,16 @@
       "dp": -0.49527837336063385
     },
     {
-      "scene_id": "imagenet/toilet_tissue/150774118979163",
-      "condition": "eq5_L15",
-      "group": "unrecovered",
-      "dp": 0.2572431741282344
-    },
-    {
       "scene_id": "imagenet/laptop/0461621834961665",
       "condition": "eq5_L10",
       "group": "unrecovered",
       "dp": 0.21645306050777435
+    },
+    {
+      "scene_id": "imagenet/ballpoint_pen/072806777325369",
+      "condition": "imagenet_c_s4",
+      "group": "unrecovered",
+      "dp": 0.11061847675591707
     }
   ],
   "figures": [
@@ -44,8 +44,8 @@
     "synthetic_example_fixed_01_padlock_eq5_L15.png",
     "synthetic_example_broke_02_banana_imagenet_c_s3.png",
     "synthetic_example_broke_03_frying_pan_imagenet_c_s3.png",
-    "synthetic_example_unrecovered_04_toilet_tissue_eq5_L15.png",
-    "synthetic_example_unrecovered_05_laptop_eq5_L10.png",
+    "synthetic_example_unrecovered_04_laptop_eq5_L10.png",
+    "synthetic_example_unrecovered_05_ballpoint_pen_imagenet_c_s4.png",
     "synthetic_severity_eq5_ballpoint_pen.png",
     "synthetic_severity_imagenet_c_ballpoint_pen.png"
   ],

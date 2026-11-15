@@ -253,3 +253,18 @@ def test_06_figures_regenerate_match_csv(env, tmp_path, name, script, keep):
     assert rep["prediction_mismatches_vs_csv"] == 0
     assert rep["figures"] and all((out / f).exists() and f.startswith("synthetic_") for f in rep["figures"])
     assert any(f.startswith("synthetic_severity_") for f in rep["figures"])
+
+
+def test_select_examples_unrecovered_needs_clean_correct():
+    from src.common.figures import select_examples
+    rows = []
+    # scene a: clean right, degraded wrong with and without the method -> unrecovered
+    # scene b: clean wrong too -> must not be picked as unrecovered
+    for sid, clean_ok in (("a", 1), ("b", 0)):
+        rows.append(dict(scene_id=sid, condition="clean", condition_type="clean", method="none",
+                         classifier="resnet50", correct_top1=clean_ok, prob_true=0.5))
+        for m in ("none", "x"):
+            rows.append(dict(scene_id=sid, condition="d1", condition_type="blur", method=m,
+                             classifier="resnet50", correct_top1=0, prob_true=0.1))
+    ex = select_examples(pd.DataFrame(rows), "x", "resnet50", k=2)
+    assert list(ex.loc[ex.group == "unrecovered", "scene_id"]) == ["a"]

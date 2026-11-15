@@ -22,7 +22,8 @@ from src.common.experiment import (Item, _apply_params, active_methods, load_ite
 from src.common.io import load_image, resize_long_side
 from src.common.methods import build_method
 
-CORRECT, WRONG = "#1a7f37", "#cf222e"
+CORRECT, WRONG, MIXED = "#1a7f37", "#cf222e", "#bf8700"
+BORDER_NOTE = "border: green = all classifiers correct, red = all wrong, amber = mixed"
 
 
 def class_names() -> list[str]:
@@ -54,9 +55,14 @@ def select_examples(df: pd.DataFrame, method: str, classifier: str, k: int = 2) 
     b = d[d["method"] == method].set_index(keys)[["correct_top1", "prob_true"]]
     j = a.join(b, lsuffix="_none", rsuffix="_m", how="inner").reset_index()
     j["dp"] = j["prob_true_m"] - j["prob_true_none"]
+    # Scenes the classifier gets right when clean. An "unrecovered" example only says
+    # something about restoration if the clean image is classified correctly.
+    c = df[(df["condition_type"] == "clean") & (df["classifier"] == classifier) & (df["method"] == "none")]
+    clean_ok = set(c.loc[c["correct_top1"] == 1, "scene_id"])
     groups = {"fixed": (j.correct_top1_none == 0) & (j.correct_top1_m == 1),
               "broke": (j.correct_top1_none == 1) & (j.correct_top1_m == 0),
-              "unrecovered": (j.correct_top1_none == 0) & (j.correct_top1_m == 0)}
+              "unrecovered": (j.correct_top1_none == 0) & (j.correct_top1_m == 0)
+              & j.scene_id.isin(clean_ok)}
     out = []
     for g, mask in groups.items():
         sel = j[mask].sort_values("dp", ascending=(g == "broke"), kind="stable")
@@ -128,16 +134,45 @@ def _caption(df: pd.DataFrame, scene: str, cond: str, method: str, names: list[s
     return lines
 
 
-def _panel(ax, img, title: str, lines: list[tuple[str, str]]) -> None:
+def _grid(plt, nrows: int, ncols: int, title_lines: int = 1, header_lines: int = 2):
+    """Figure laid out in physical units. Each panel is a title band, the image and a
+    caption band, so captions never collide with the next row whatever the image shape."""
+    img_w, img_h, cap_h = 2.3, 2.3, 0.45
+    tit_h = 0.16 * title_lines + 0.06
+    head = 0.18 * header_lines + 0.2
+    H = head + nrows * (tit_h + img_h + cap_h) + 0.05
+    fig = plt.figure(figsize=(img_w * ncols, H))
+    gs = fig.add_gridspec(3 * nrows, ncols, height_ratios=[tit_h, img_h, cap_h] * nrows,
+                          left=0.005, right=0.995, top=1 - head / H, bottom=0.05 / H,
+                          hspace=0, wspace=0.06)
+    cells = [[tuple(fig.add_subplot(gs[3 * i + k, j]) for k in range(3)) for j in range(ncols)]
+             for i in range(nrows)]
+    for row in cells:
+        for axs in row:
+            for a in axs:
+                a.axis("off")
+    return fig, cells
+
+
+def _suptitle(fig, text: str) -> None:
+    fig.suptitle(text, fontsize=9, y=1 - 0.1 / fig.get_figheight(), va="top")
+
+
+def _panel(axs, img, title: str, lines: list[tuple[str, str]]) -> None:
+    at, ax, ac = axs
+    at.text(0.5, 0.05, title, ha="center", va="bottom", fontsize=8, transform=at.transAxes)
+    ax.axis("on")
     ax.imshow(np.clip(img, 0, 1))
+    ax.set_anchor("S")                                   # keep the image on top of its caption
     ax.set_xticks([]), ax.set_yticks([])
-    ax.set_title(title, fontsize=8)
     for k, (txt, col) in enumerate(lines):
-        ax.text(0.5, -0.06 - 0.11 * k, txt, transform=ax.transAxes, ha="center", va="top",
+        ac.text(0.5, 0.92 - 0.42 * k, txt, transform=ac.transAxes, ha="center", va="top",
                 fontsize=7, color=col)
     if lines:
+        cols = {col for _, col in lines}
+        edge = cols.pop() if len(cols) == 1 else MIXED    # green/red only if all classifiers agree
         for s in ax.spines.values():
-            s.set_edgecolor(lines[0][1]), s.set_linewidth(2)
+            s.set_edgecolor(edge), s.set_linewidth(2)
 
 
 def example_figure(reg: Regenerated, df: pd.DataFrame, names: list[str], out: Path,
@@ -152,14 +187,10 @@ def example_figure(reg: Regenerated, df: pd.DataFrame, names: list[str], out: Pa
     panels += [(m, im, _caption(df, sid, cond, m, names)) for m, im in reg.outputs.items() if m != "none"]
     ncols = min(ncols, len(panels))
     nrows = int(np.ceil(len(panels) / ncols))
-    fig, axes = plt.subplots(nrows, ncols, figsize=(2.3 * ncols, 2.75 * nrows), squeeze=False)
-    for ax in axes.ravel():
-        ax.axis("off")
-    for ax, (t, im, cap) in zip(axes.ravel(), panels):
-        ax.axis("on")
-        _panel(ax, im, t, cap)
-    fig.suptitle(title or f"SYNTHETIC  {sid}  [{cond}]  true: {names[reg.item.label]}", fontsize=9)
-    fig.tight_layout(rect=(0, 0, 1, 0.96), h_pad=2.2)
+    fig, cells = _grid(plt, nrows, ncols)
+    for n, (t, im, cap) in enumerate(panels):
+        _panel(cells[n // ncols][n % ncols], im, t, cap)
+    _suptitle(fig, (title or f"SYNTHETIC  {sid}  [{cond}]  true: {names[reg.item.label]}") + f"\n{BORDER_NOTE}")
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=130)
     plt.close(fig)
@@ -179,18 +210,15 @@ def severity_strip(rg: Regenerator, df: pd.DataFrame, scene_id: str, ctype: str,
     regs = [rg.run(scene_id, c.name) for c in conds]
     mism = sum(count_mismatches(r, df) for r in regs)
     rows = ["none", method]
-    fig, axes = plt.subplots(2, len(conds), figsize=(max(2.3 * len(conds), 6.5), 5.8), squeeze=False)
+    fig, cells = _grid(plt, 2, max(len(conds), 3), title_lines=2, header_lines=3)
     for j, (c, r) in enumerate(zip(conds, regs)):
         for i, m in enumerate(rows):
-            ax = axes[i, j]
             if m not in r.outputs:
-                ax.axis("off")
                 continue
             t = f"{c.name}\n" + ("no DSP" if m == "none" else m)
-            _panel(ax, r.outputs[m], t, _caption(df, scene_id, c.name, m, names))
+            _panel(cells[i][j], r.outputs[m], t, _caption(df, scene_id, c.name, m, names))
     it = rg.items[scene_id]
-    fig.suptitle(f"SYNTHETIC  {scene_id}\n{ctype} severity, true class: {names[it.label]}", fontsize=9)
-    fig.tight_layout(rect=(0, 0, 1, 0.93), h_pad=2.2)
+    _suptitle(fig, f"SYNTHETIC  {scene_id}\n{ctype} severity, true class: {names[it.label]}\n{BORDER_NOTE}")
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=130)
     plt.close(fig)
@@ -228,8 +256,9 @@ def make_figures(cfg: dict, results_dir: Path, out_dir: Path, method: str | None
         mism += count_mismatches(reg, df)
         stem = row.scene_id.split("/")[-2]
         paths.append(example_figure(reg, df, names, out_dir / f"synthetic_example_{row.group}_{n:02d}_{stem}_{row.condition}.png"))
-    if len(ex):
-        sid = ex.iloc[0].scene_id
+    deg = degraded_eval(df)
+    sid = ex.iloc[0].scene_id if len(ex) else (str(sorted(deg["scene_id"])[0]) if len(deg) else None)
+    if sid is not None:
         for ctype in sorted(set(degraded_eval(df)["condition_type"])):
             p, m = severity_strip(rg, df, sid, ctype, method, names,
                                   out_dir / f"synthetic_severity_{ctype}_{sid.split('/')[-2]}.png")
