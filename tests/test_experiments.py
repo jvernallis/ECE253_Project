@@ -268,3 +268,23 @@ def test_select_examples_unrecovered_needs_clean_correct():
                              classifier="resnet50", correct_top1=0, prob_true=0.1))
     ex = select_examples(pd.DataFrame(rows), "x", "resnet50", k=2)
     assert list(ex.loc[ex.group == "unrecovered", "scene_id"]) == ["a"]
+
+
+def test_sharded_eval_matches_single_run(env, tmp_path):
+    cfg = fixture_config(env, "lowlight", ["none", "gamma", "msrcr_unmodified", "histeq"])
+    mod = load_script("experiments/03_lowlight_methods.py")
+    one, sh = tmp_path / "one", tmp_path / "sh"
+    keep = ["--methods", "gamma", "msrcr_unmodified"]
+    assert mod.main_for(cfg, ["--config", cfg, "--mode", "all", "--out", str(one)] + keep) == 0
+    assert mod.main_for(cfg, ["--config", cfg, "--mode", "tune", "--out", str(sh)] + keep) == 0
+    for i in range(3):
+        assert mod.main_for(cfg, ["--config", cfg, "--shard", f"{i}/3", "--out", str(sh)] + keep) == 0
+    assert mod.main_for(cfg, ["--config", cfg, "--merge-shards", "3", "--out", str(sh)] + keep) == 0
+    a = pd.read_csv(one / "synthetic" / "per_image.csv")
+    b = pd.read_csv(sh / "synthetic" / "per_image.csv")
+    assert set(a["method"]) == {"none", "gamma", "msrcr_unmodified"}
+    k = ["scene_id", "condition", "method", "classifier"]
+    a, b = a.sort_values(k).reset_index(drop=True), b.sort_values(k).reset_index(drop=True)
+    pd.testing.assert_frame_equal(a, b)
+    assert not list((sh / "synthetic").glob("per_image.shard*.csv"))
+    assert (sh / "synthetic" / "summary.csv").exists()

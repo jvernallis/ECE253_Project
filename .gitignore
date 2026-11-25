@@ -34,3 +34,8 @@ results/**/*.npy
 results/**/*.npz
 results/**/checkpoints/
 *.log
+
+# Progress-report slides and speaker notes (kept out of git)
+reports/progress_report/
+*.pptx
+*progress_report*

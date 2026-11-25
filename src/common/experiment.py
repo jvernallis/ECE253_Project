@@ -324,21 +324,84 @@ def tune(cfg: dict, out_dir: Path) -> dict:
     return chosen
 
 
-def evaluate(cfg: dict, out_dir: Path) -> pd.DataFrame:
+def _load_chosen(cfg: dict, out_dir: Path, required: bool = False) -> dict:
     chosen_file = out_dir / "chosen_params.json"
     chosen = json.loads(chosen_file.read_text(encoding="utf-8")) if chosen_file.exists() else {}
     if cfg.get("tune") and not chosen:
+        if required:
+            raise FileNotFoundError(f"no chosen_params.json in {out_dir}: run --mode tune before sharded eval")
         log.warning("no chosen_params.json in %s: using config defaults (run --mode tune first)", out_dir)
+    return chosen
+
+
+def shard_items(items: list[Item], shard: tuple[int, int] | None) -> list[Item]:
+    """Scenes i, i+N, i+2N, ... of the sorted scene list (all conditions of a scene stay
+    together). Conditions are seeded per scene, so sharding does not change any result."""
+    if not shard:
+        return items
+    i, n = shard
+    scenes = sorted({it.scene_id for it in items})
+    keep = set(scenes[i::n])
+    return [it for it in items if it.scene_id in keep]
+
+
+def shard_csv(out_dir: Path, shard: tuple[int, int]) -> Path:
+    return out_dir / f"per_image.shard{shard[0]}of{shard[1]}.csv"
+
+
+def evaluate(cfg: dict, out_dir: Path, shard: tuple[int, int] | None = None) -> pd.DataFrame:
+    chosen = _load_chosen(cfg, out_dir, required=shard is not None)
     specs = [_apply_params(m, chosen.get(m["label"], {})) for m in active_methods(cfg)]
-    items = load_items(cfg, list(cfg.get("eval_splits", ["test"])))
+    items = shard_items(load_items(cfg, list(cfg.get("eval_splits", ["test"]))), shard)
     classifiers = build_classifiers(cfg)
     sel_name = cfg.get("selection_classifier") or next(iter(classifiers))
+    if shard:
+        log.info("shard %d/%d: %d scenes", shard[0], shard[1], len({i.scene_id for i in items}))
     df = run_rows(cfg, items, specs, classifiers, classifiers[sel_name], phase="eval")
     out_dir.mkdir(parents=True, exist_ok=True)
+    if shard:                                          # partial result; --merge-shards finishes it
+        df.to_csv(shard_csv(out_dir, shard), index=False)
+        return df
+    return finalize_eval(cfg, out_dir, df, chosen, sel_name)
+
+
+def merge_shards(cfg: dict, out_dir: Path, n: int) -> pd.DataFrame:
+    files = [shard_csv(out_dir, (i, n)) for i in range(n)]
+    missing = [f.name for f in files if not f.exists()]
+    if missing:
+        raise FileNotFoundError(f"missing shard results: {missing}")
+    def _read(f: Path) -> pd.DataFrame:                # an empty shard (N > scenes) has no columns
+        try:
+            return pd.read_csv(f)
+        except pd.errors.EmptyDataError:
+            return pd.DataFrame(columns=["scene_id"])
+    parts = [_read(f) for f in files]
+    seen: set = set()
+    for f, p in zip(files, parts):
+        s = set(p["scene_id"])
+        if s & seen:
+            raise ValueError(f"{f.name} repeats scenes from another shard")
+        seen |= s
+    expected = {it.scene_id for it in load_items(cfg, list(cfg.get("eval_splits", ["test"])))}
+    if seen != expected:
+        raise ValueError(f"shards cover {len(seen)} scenes, expected {len(expected)}")
+    df = pd.concat([p for p in parts if len(p)], ignore_index=True)
+    sel_name = cfg.get("selection_classifier") or next(iter(cfg.get("classifiers") or {}), None)
+    out = finalize_eval(cfg, out_dir, df, _load_chosen(cfg, out_dir), sel_name, n_shards=n)
+    for f in files:
+        f.unlink()
+    return out
+
+
+def finalize_eval(cfg: dict, out_dir: Path, df: pd.DataFrame, chosen: dict, sel_name,
+                  n_shards: int | None = None) -> pd.DataFrame:
     csv = out_dir / "per_image.csv"
     df.to_csv(csv, index=False)
-    write_run_metadata(csv, cfg, {"chosen_params": chosen, "selection_classifier": sel_name,
-                                  "n_rows": len(df)})
+    extra = {"chosen_params": chosen, "selection_classifier": sel_name, "n_rows": len(df),
+             "methods": sorted(set(df["method"])) if len(df) else []}
+    if n_shards:
+        extra["merged_from_shards"] = n_shards
+    write_run_metadata(csv, cfg, extra)
     b = cfg.get("bootstrap", {})
     summ = summarize(df, ["source", "condition_type", "severity", "severity_value", "method", "classifier"],
                      metrics=("correct_top1", "correct_top5", "prob_true", "psnr", "ssim"),
@@ -395,8 +458,31 @@ def main_for(default_config: str, argv: list[str] | None = None, doc: str = "") 
                          "outputs go to <output_dir>_mpcN unless --out is given")
     ap.add_argument("--tune-max-scenes", type=int, default=None,
                     help="tune on only N validation scenes, spread evenly over the classes")
+    ap.add_argument("--methods", nargs="+", default=None,
+                    help="run only these method labels (`none` is always kept)")
+    g = ap.add_mutually_exclusive_group()
+    g.add_argument("--shard", default=None, metavar="I/N",
+                   help="eval only scenes I, I+N, ... of the test set into per_image.shardIofN.csv "
+                        "(needs chosen_params.json from --mode tune)")
+    g.add_argument("--merge-shards", type=int, default=None, metavar="N",
+                   help="merge N shard CSVs into per_image.csv, summary.csv and plots")
     args = ap.parse_args(argv)
+    shard = None
+    if args.shard:
+        i, n = (int(x) for x in args.shard.split("/"))
+        if not 0 <= i < n:
+            ap.error("--shard I/N needs 0 <= I < N")
+        if args.mode != "eval":
+            ap.error("--shard only works with --mode eval")
+        shard = (i, n)
     cfg = load_config(args.config)
+    if args.methods:
+        keep = set(args.methods) | {"none"}
+        unknown = keep - {m["label"] for m in cfg["methods"]}
+        if unknown:
+            ap.error(f"unknown methods: {sorted(unknown)}")
+        cfg["methods"] = [m for m in cfg["methods"] if m["label"] in keep]
+        cfg["tune"] = {k: v for k, v in (cfg.get("tune") or {}).items() if k in keep}
     if args.tune_max_scenes:
         cfg["tune_max_scenes"] = args.tune_max_scenes
     if args.source:
@@ -409,9 +495,13 @@ def main_for(default_config: str, argv: list[str] | None = None, doc: str = "") 
     seed_everything(cfg["seed"])
     tag = cfg["data"]["source"]
     out_dir = resolve_path(base_out) / ("synthetic" if tag == "imagenet" else "real")
+    if args.merge_shards:
+        merge_shards(cfg, out_dir, args.merge_shards)
+        log.info("outputs in %s", out_dir)
+        return 0
     if args.mode in ("tune", "all"):
         tune(cfg, out_dir)
     if args.mode in ("eval", "all"):
-        evaluate(cfg, out_dir)
+        evaluate(cfg, out_dir, shard)
     log.info("outputs in %s", out_dir)
     return 0
