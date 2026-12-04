@@ -3,7 +3,28 @@
 Nothing under `data/raw/` or `data/external/` is committed. Split files in
 `data/splits/` **are** committed.
 
-## Our photos — `data/raw/` (Stage 3)
+## Our photos as collected — `data/Ece253_dataset.xlsx` → `data/raw/own/` (Stage 3, used)
+What we actually collected (2026-12-02): **100 single photos, 32 classes**, in a
+spreadsheet with the picture in column A and its label in words in column B. They are
+mostly sharp and well lit; there are no degraded captures and no `meta.json`. So they are
+used as **clean inputs** and get the same synthetic degradations as Stage 2 (see
+`docs/decisions.md`, "Stage 3 redesign").
+```
+python experiments/import_own_photos.py --xlsx data/Ece253_dataset.xlsx
+```
+- Writes `data/raw/own/<class_folder>/r<row>.<ext>` (original bytes; not committed) and the
+  manifest `data/own_photos.csv` (**committed**): row, image_id, file, label_raw,
+  class_name, folder, imagenet_idx, scene_id, fold, width, height.
+- Labels are mapped to ImageNet classes by `configs/own_classes.yaml` (aliases fix typos
+  such as "ubrella", "streets sign", "back pack"). An unknown label stops the import.
+- `scene_id`: consecutive rows with the same class are one scene (76 scenes). `fold`:
+  5 cross-validation folds by scene (20 photos each), used only for the fine-tuned learned
+  methods. The manifest is not overwritten without `--force` (folds must stay fixed).
+- The spreadsheet itself (`data/*.xlsx`, 37 MB) is not committed.
+
+## Our photos as originally planned — `data/raw/<artifact>/` (not collected)
+The layout below is the proposal's capture protocol. The code for it is kept and tested,
+but we did not collect such scenes.
 ```
 data/raw/<artifact>/<class_folder>/<scene_id>/
     ref.jpg            sharp, well-lit tripod reference

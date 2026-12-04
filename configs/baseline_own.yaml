@@ -1,0 +1,4 @@
+# Experiment 01 on our own photos: unprocessed accuracy vs severity (synthetic degradations).
+include: [baseline.yaml, own_photos.yaml]
+output_dir: results/01_baseline_own
+eval_splits: [test]

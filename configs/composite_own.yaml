@@ -1,0 +1,7 @@
+# Experiment 04 (composite) on our own photos. Same cascades as configs/composite.yaml
+# (released learned weights). Gate thresholds: Stage 2 ImageNet validation, which exists
+# only from the 1-image-per-class sample run (04_composite_mpc1).
+include: [composite.yaml, own_photos.yaml]
+output_dir: results/04_composite_own
+chosen_params_from:
+  - results/04_composite_mpc1/synthetic/chosen_params.json

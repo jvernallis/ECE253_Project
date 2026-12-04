@@ -1,0 +1,54 @@
+# experiments/07_own_vs_imagenet.py: Stage 2 ImageNet results next to our own photos
+# (same synthetic degradations, same parameters). Several CSVs per dataset are merged
+# (duplicate rows, e.g. `none` in both the classical and the learned run, are dropped).
+seed: 253
+output_dir: reports/tables_own
+n_boot: 2000
+artifacts:
+  baseline:
+    imagenet: [results/01_baseline_mpc1/synthetic/per_image.csv]     # sample run only (1 image/class)
+    own: [results/01_baseline_own/synthetic/per_image.csv]
+  blur:
+    imagenet: [results/02_blur_classical/synthetic/per_image.csv, results/02_blur_learned/synthetic/per_image.csv]
+    own: [results/02_blur_own/synthetic/per_image.csv]
+  lowlight:
+    imagenet: [results/03_lowlight_classical/synthetic/per_image.csv, results/03_lowlight_learned/synthetic/per_image.csv]
+    own: [results/03_lowlight_own/synthetic/per_image.csv]
+  composite:
+    imagenet: [results/04_composite_mpc1/synthetic/per_image.csv]    # sample run only (1 image/class)
+    own: [results/04_composite_own/synthetic/per_image.csv]
+# Paired differences [A, B]: A - B on the same image / condition / classifier (scene bootstrap).
+# Chosen to match the claims the report makes (restoration vs none, our modifications vs the
+# unmodified method, fine-tuning, PSNR vs entropy selection, cascade order, gating, ablations).
+comparisons:
+  blur:
+    - [unsharp, none]
+    - [wiener_unmodified, none]
+    - [rl_unmodified, none]
+    - [wiener_adapted, wiener_unmodified]
+    - [rl_adapted, rl_unmodified]
+    - [wiener_adapted, wiener_psnr_select]
+    - [wiener_roi_fixed, wiener_unmodified]
+    - [wiener_adapted, wiener_full_entropy]
+    - [nafnet_released, none]
+    - [nafnet_finetuned_cv, nafnet_released]
+    - [nafnet_finetuned_cv, none]
+  lowlight:
+    - [histeq, none]
+    - [gamma, none]
+    - [msrcr_unmodified, none]
+    - [msrcr_adapted, none]
+    - [msrcr_adapted, msrcr_unmodified]
+    - [msrcr_adapted, msrcr_adapted_no_denoise]
+    - [msrcr_adapted, msrcr_adapted_fixed_sigma]
+    - [msrcr_adapted, msrcr_adapted_enhance_first]
+    - [msrcr_adapted, msrcr_fixed_map_denoise]
+    - [zerodce_released, none]
+    - [zerodce_finetuned_cv, zerodce_released]
+  composite:
+    - [conv_A_enhance_then_deblur, none]
+    - [conv_A_enhance_then_deblur, conv_B_deblur_then_enhance]
+    - [conv_A_gated, conv_A_enhance_then_deblur]
+    - [conv_B_gated, conv_B_deblur_then_enhance]
+    - [enhance_only_conv, conv_A_enhance_then_deblur]
+    - [learned_A_zerodce_then_nafnet, learned_B_nafnet_then_zerodce]

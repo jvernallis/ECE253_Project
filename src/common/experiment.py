@@ -11,6 +11,14 @@ Modes (Hard rule 2: never tune on test):
   eval : apply chosen_params.json (if present) and evaluate on `eval_splits`
          (default: test). Writes per_image.csv, summary.csv, figures.
 Synthetic rows have source="synthetic"; our photos have source="real".
+
+Data sources (data.source):
+  imagenet : ImageNet val30 subset, synthetic degradations (Stage 2), dataset=imagenet_val30
+  own      : our own photos as clean inputs, the same synthetic degradations
+             (Stage 3 as redesigned 2026-12-02), dataset=own_photos. Test-only: no
+             tuning on these photos; parameters come from `chosen_params_from`
+             (Stage 2 ImageNet validation). Each row carries the photo's CV fold.
+  raw      : real degraded captures in data/raw/<artifact>/ (original Stage 3 design)
 """
 from __future__ import annotations
 
@@ -31,7 +39,8 @@ from src.common.imagenet_subset import list_subset
 from src.common.io import load_image, resize_long_side
 from src.common.logging_utils import get_logger
 from src.common.methods import build_method, expand_tuning, set_dotted
-from src.common.metrics import classification_rows, psnr, ssim, summarize
+from src.common.metrics import classification_rows, psnr, recovery_summary, ssim, summarize
+from src.common.own_photos import list_own
 from src.common.rawdata import discover_scenes
 from src.common.runmeta import write_run_metadata
 from src.common.seeding import rng_for, seed_everything, stable_seed
@@ -55,6 +64,15 @@ class Item:
     ref_path: Path | None = None
     level: str = "clean"              # real: lv1/lv2/lv3/ref
     meta: dict = field(default_factory=dict)
+    image_id: str = ""                # seeds the synthetic degradations (defaults to scene_id)
+    dataset: str = ""                 # imagenet_val30 | own_photos | raw
+    fold: int = -1                    # own photos: cross-validation fold (-1 = none)
+    correct: tuple[int, ...] = ()     # ImageNet indices counted correct (default: (label,))
+    lenient: tuple[int, ...] = ()     # secondary lenient metric (empty = not reported)
+
+    def __post_init__(self) -> None:
+        self.image_id = self.image_id or self.scene_id
+        self.correct = tuple(self.correct) or (self.label,)
 
 
 @dataclass
@@ -74,6 +92,8 @@ def load_items(cfg: dict, splits: list[str]) -> list[Item]:
     d = cfg["data"]
     classes = load_classes(resolve_path(cfg.get("classes_file", "configs/classes.yaml")))
     f2i = {c.folder: c.imagenet_idx for c in classes}
+    by_folder = {c.folder: c for c in classes}
+    sets = {f: (c.correct_set, c.lenient_set if c.lenient else ()) for f, c in by_folder.items()}
     split_dir = resolve_path(cfg["paths"]["splits"])
     items: list[Item] = []
     if d["source"] == "imagenet":
@@ -82,7 +102,18 @@ def load_items(cfg: dict, splits: list[str]) -> list[Item]:
             sp = s2s.get(im.scene_id)
             if sp in splits:
                 items.append(Item(im.scene_id, sp, im.class_folder, im.label, d.get("artifact", "none"),
-                                  "synthetic", im.path, im.path))
+                                  "synthetic", im.path, im.path, dataset="imagenet_val30",
+                                  correct=sets[im.class_folder][0], lenient=sets[im.class_folder][1]))
+    elif d["source"] == "own":
+        # every photo is test data (no tuning on our photos); the fold is only used to
+        # pick the cross-validated fine-tuned checkpoint that never saw the photo
+        if "test" in splits:
+            any_lenient = any(c.lenient for c in classes)
+            for ph in list_own(resolve_path(cfg["paths"]["own_manifest"]), classes):
+                cs, ls = sets[ph.class_folder]
+                items.append(Item(ph.scene_id, "test", ph.class_folder, ph.label, d.get("artifact", "none"),
+                                  "synthetic", ph.path, ph.path, image_id=ph.image_id, dataset="own_photos",
+                                  fold=ph.fold, correct=cs, lenient=(ls or cs) if any_lenient else ()))
     elif d["source"] == "raw":
         art = d["artifact"]
         s2s = scene_to_split(read_splits(split_dir, prefix=f"{art}_"))
@@ -93,11 +124,13 @@ def load_items(cfg: dict, splits: list[str]) -> list[Item]:
                 continue
             if d.get("include_ref", True) and s.ref is not None:
                 items.append(Item(s.scene_id, sp, s.class_folder, f2i[s.class_folder], art, "real",
-                                  s.ref, s.ref, "ref", s.meta))
+                                  s.ref, s.ref, "ref", s.meta, dataset="raw",
+                                  correct=sets[s.class_folder][0], lenient=sets[s.class_folder][1]))
             for lv in levels:
                 if lv in s.levels:
                     items.append(Item(s.scene_id, sp, s.class_folder, f2i[s.class_folder], art, "real",
-                                      s.levels[lv], s.ref, lv, s.meta))
+                                      s.levels[lv], s.ref, lv, s.meta, dataset="raw",
+                                      correct=sets[s.class_folder][0], lenient=sets[s.class_folder][1]))
     else:
         raise ValueError(f"unknown data source {d['source']}")
     mpc = d.get("max_per_class")
@@ -114,6 +147,11 @@ def load_items(cfg: dict, splits: list[str]) -> list[Item]:
     if not items:
         raise RuntimeError(f"no items for splits {splits} (source={d['source']})")
     return items
+
+
+def output_subdir(source: str) -> str:
+    """synthetic/ for synthetically degraded data (ImageNet or our photos), real/ for real captures."""
+    return "real" if source == "raw" else "synthetic"
 
 
 def thin_scenes(items: list[Item], n: int | None) -> list[Item]:
@@ -134,12 +172,12 @@ def synthetic_conditions(clean: np.ndarray, item: Item, specs: list[dict], seed:
             yield Condition("clean", "clean", 0, 0.0, clean, clean)
         elif t == "imagenet_c":
             for s in spec["severities"]:
-                img = imagenet_c_motion_blur(clean, s, stable_seed(item.scene_id, "inc", s, base_seed=seed))
+                img = imagenet_c_motion_blur(clean, s, stable_seed(item.image_id, "inc", s, base_seed=seed))
                 yield Condition(f"imagenet_c_s{s}", "imagenet_c", s, float(s), img, clean,
                                 extra={"imagecorruptions": imagecorruptions_version()})
         elif t == "eq5":
             for i, L in enumerate(spec["lengths"], start=1):
-                rng = rng_for(item.scene_id, "eq5", L, base_seed=seed)
+                rng = rng_for(item.image_id, "eq5", L, base_seed=seed)
                 th = float(rng.uniform(0, 180)) if spec.get("angle", "random") == "random" else float(spec["angle"])
                 img = motion_blur(clean, L, th, spec.get("noise_sigma", 0.0), rng)
                 yield Condition(f"eq5_L{L}", "eq5", i, float(L), img, clean, linear_motion_psf(L, th),
@@ -147,14 +185,14 @@ def synthetic_conditions(clean: np.ndarray, item: Item, specs: list[dict], seed:
         elif t == "eq6":
             Q = spec["Q"]
             for i, lvl in enumerate(spec["levels"], start=1):
-                rng = rng_for(item.scene_id, "eq6", i, base_seed=seed)
+                rng = rng_for(item.image_id, "eq6", i, base_seed=seed)
                 img = low_light(clean, lvl["kappa"], lvl["gamma"], lvl["sigma"], Q, rng)
                 yield Condition(f"eq6_l{i}", "eq6", i, float(lvl["kappa"]), img, clean,
                                 extra={"kappa": lvl["kappa"], "gamma": lvl["gamma"], "sigma": lvl["sigma"], "Q": Q})
         elif t == "composite":
             Q = spec["Q"]
             for i, combo in enumerate(spec["combos"], start=1):
-                rng = rng_for(item.scene_id, "comp", i, base_seed=seed)
+                rng = rng_for(item.image_id, "comp", i, base_seed=seed)
                 th = float(rng.uniform(0, 180))
                 L = combo["L"]
                 blurred = motion_blur(clean, L, th, 0.0, rng)
@@ -212,7 +250,10 @@ def resolve_conditions(cfg: dict) -> list[dict]:
 
 
 def active_methods(cfg: dict) -> list[dict]:
-    return [m for m in cfg["methods"] if m.get("enabled", True)]
+    """Enabled methods; `only_sources: [own]` restricts a method to some data sources."""
+    src = cfg.get("data", {}).get("source")
+    return [m for m in cfg["methods"] if m.get("enabled", True)
+            and (not m.get("only_sources") or src in m["only_sources"])]
 
 
 def _apply_params(spec: dict, params: dict) -> dict:
@@ -248,7 +289,7 @@ def run_rows(cfg: dict, items: list[Item], method_specs: list[dict], classifiers
                 if spec.get("only_conditions") and cond.ctype not in spec["only_conditions"]:
                     continue
                 ctx = {"ref": cond.ref if isinstance(cond.ref, np.ndarray) else None,
-                       "true_psf": cond.true_psf, "sel_classifier": sel_classifier}
+                       "true_psf": cond.true_psf, "sel_classifier": sel_classifier, "fold": item.fold}
                 try:
                     out, info = fn(cond.image, ctx)
                 except ValueError as e:                    # e.g. PSNR selection without aligned ref
@@ -263,9 +304,11 @@ def run_rows(cfg: dict, items: list[Item], method_specs: list[dict], classifiers
             quality = [_quality(cond.ref, o) for o in outs]
             for cname, clf in classifiers.items():
                 probs = clf.predict_proba(outs)
-                cls_cols = classification_rows(probs, [item.label] * len(outs))
+                cls_cols = classification_rows(probs, [item.correct] * len(outs),
+                                               [item.lenient] * len(outs) if item.lenient else None)
                 for j, label in enumerate(labels):
-                    row = {"scene_id": item.scene_id, "split": item.split, "artifact": item.artifact,
+                    row = {"scene_id": item.scene_id, "image_id": item.image_id, "dataset": item.dataset,
+                           "fold": item.fold, "split": item.split, "artifact": item.artifact,
                            "source": item.source, "class_folder": item.class_folder, "label": item.label,
                            "level": item.level, "condition": cond.name, "condition_type": cond.ctype,
                            "severity": cond.severity, "severity_value": cond.severity_value,
@@ -285,6 +328,9 @@ def run_rows(cfg: dict, items: list[Item], method_specs: list[dict], classifiers
 def tune(cfg: dict, out_dir: Path) -> dict:
     """Grid-search the `tune` entries on the validation split; returns chosen params."""
     grids = cfg.get("tune") or {}
+    if cfg["data"]["source"] == "own":
+        raise ValueError("our own photos are test-only: parameters come from `chosen_params_from` "
+                         "(Stage 2 ImageNet validation), never from tuning on these photos")
     if not grids:
         return {}
     items = thin_scenes(load_items(cfg, ["val"]), cfg.get("tune_max_scenes"))
@@ -324,7 +370,32 @@ def tune(cfg: dict, out_dir: Path) -> dict:
     return chosen
 
 
+def chosen_from_files(paths: list[str]) -> tuple[dict, dict]:
+    """Merge chosen_params.json files in order (later files win per method).
+    Returns (chosen, {method: source file})."""
+    chosen, origin = {}, {}
+    for p in paths:
+        f = resolve_path(p)
+        if not f.exists():
+            raise FileNotFoundError(f"chosen_params_from: {f} not found")
+        for k, v in json.loads(f.read_text(encoding="utf-8")).items():
+            chosen[k], origin[k] = v, str(p)
+    return chosen, origin
+
+
 def _load_chosen(cfg: dict, out_dir: Path, required: bool = False) -> dict:
+    if cfg.get("chosen_params_from"):                 # parameters tuned elsewhere (own photos)
+        chosen, origin = chosen_from_files(list(cfg["chosen_params_from"]))
+        # ablations inherit the tuned parameters of the method they ablate, so that they
+        # differ from it in one change only ({ablation_label: source_label})
+        for tgt, src in (cfg.get("chosen_params_share") or {}).items():
+            if src in chosen:
+                chosen[tgt] = {**chosen[src], **chosen.get(tgt, {})}
+                origin[tgt] = f"shared from {src}"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / "chosen_params.json").write_text(
+            json.dumps({"chosen": chosen, "source_files": origin}, indent=2, default=str), encoding="utf-8")
+        return chosen
     chosen_file = out_dir / "chosen_params.json"
     chosen = json.loads(chosen_file.read_text(encoding="utf-8")) if chosen_file.exists() else {}
     if cfg.get("tune") and not chosen:
@@ -399,14 +470,24 @@ def finalize_eval(cfg: dict, out_dir: Path, df: pd.DataFrame, chosen: dict, sel_
     df.to_csv(csv, index=False)
     extra = {"chosen_params": chosen, "selection_classifier": sel_name, "n_rows": len(df),
              "methods": sorted(set(df["method"])) if len(df) else []}
+    if cfg.get("chosen_params_from"):
+        extra["chosen_params_from"] = list(cfg["chosen_params_from"])
     if n_shards:
         extra["merged_from_shards"] = n_shards
     write_run_metadata(csv, cfg, extra)
     b = cfg.get("bootstrap", {})
-    summ = summarize(df, ["source", "condition_type", "severity", "severity_value", "method", "classifier"],
-                     metrics=("correct_top1", "correct_top5", "prob_true", "psnr", "ssim"),
+    metrics = ("correct_top1", "correct_top5", "prob_true", "psnr", "ssim")
+    if "correct_top1_lenient" in df:
+        metrics += ("correct_top1_lenient", "correct_top5_lenient")
+    groups = ["source", "condition_type", "severity", "severity_value", "method", "classifier"]
+    if "dataset" in df:
+        groups.insert(1, "dataset")
+    summ = summarize(df, groups, metrics=metrics,
                      n_boot=b.get("n_boot", 2000), ci=b.get("ci", 0.95), seed=cfg["seed"])
     summ.to_csv(out_dir / "summary.csv", index=False)
+    if len(df) and (df["condition_type"] == "clean").any() and (df["condition_type"] != "clean").any():
+        recovery_summary(df, n_boot=b.get("n_boot", 2000), ci=b.get("ci", 0.95), seed=cfg["seed"]) \
+            .to_csv(out_dir / "summary_vs_clean.csv", index=False)
     plot_accuracy_vs_severity(summ, out_dir)
     return df
 
@@ -451,7 +532,7 @@ def main_for(default_config: str, argv: list[str] | None = None, doc: str = "") 
     ap = argparse.ArgumentParser(description=doc)
     ap.add_argument("--config", default=default_config)
     ap.add_argument("--mode", choices=["tune", "eval", "all"], default="eval")
-    ap.add_argument("--source", choices=["imagenet", "raw"], default=None, help="override data.source")
+    ap.add_argument("--source", choices=["imagenet", "own", "raw"], default=None, help="override data.source")
     ap.add_argument("--out", default=None, help="override output_dir")
     ap.add_argument("--max-per-class", type=int, default=None,
                     help="use only the first N scenes per class in each split (a sample run); "
@@ -494,7 +575,7 @@ def main_for(default_config: str, argv: list[str] | None = None, doc: str = "") 
             base_out = f"{base_out}_mpc{args.max_per_class}"
     seed_everything(cfg["seed"])
     tag = cfg["data"]["source"]
-    out_dir = resolve_path(base_out) / ("synthetic" if tag == "imagenet" else "real")
+    out_dir = resolve_path(base_out) / output_subdir(tag)
     if args.merge_shards:
         merge_shards(cfg, out_dir, args.merge_shards)
         log.info("outputs in %s", out_dir)

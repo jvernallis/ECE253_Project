@@ -1,0 +1,65 @@
+# Class mapping for our own photos (data/Ece253_dataset.xlsx, 100 photos, 32 classes).
+# Decided 2026-12-02 (see docs/decisions.md, "Stage 3 redesign").
+#
+# The classifier picks one of the 1000 ImageNet classes, so every spreadsheet label is
+# turned into the ImageNet class(es) that count as correct:
+#   name / imagenet_idx : the ImageNet class (torchvision category name; checked by
+#                         tests/test_own_photos.py against torchvision)
+#   accept              : ONLY for labels broader than any single ImageNet class
+#                         (chair, clock, phone). A prediction in {imagenet_idx} + accept is
+#                         correct for the primary metrics. {idx: torchvision name}.
+#   lenient             : close neighbors that are arguably also right (cup vs coffee mug,
+#                         laptop vs notebook, ...). They count as WRONG in the primary metrics
+#                         (same strict rule as configs/classes.yaml and the Stage 2 ImageNet
+#                         numbers) and only enter the secondary `correct_top1_lenient` column.
+#                         Fixed before any results were seen.
+#   aliases             : spreadsheet spellings (typos, plurals, synonyms) mapped to this class.
+#                         Matching is case-insensitive and ignores extra spaces.
+#   folder              : folder under data/raw/own/ (same names as configs/classes.yaml where
+#                         the class exists there).
+classes:
+  - {name: ashcan,             imagenet_idx: 412, folder: trash_can,        aliases: [trash can]}
+  - {name: backpack,           imagenet_idx: 414, folder: backpack,         aliases: [back pack]}
+  - {name: bookcase,           imagenet_idx: 453, folder: bookcase,         aliases: [bookshelf],
+     lenient: {624: library}}
+  - {name: ballpoint,          imagenet_idx: 418, folder: ballpoint_pen,    aliases: [ball point pen, ballpoint pen, pen],
+     lenient: {563: fountain pen}}
+  - {name: umbrella,           imagenet_idx: 879, folder: umbrella,         aliases: [ubrella]}
+  - {name: cup,                imagenet_idx: 968, folder: cup,
+     lenient: {504: coffee mug}}
+  - {name: traffic light,      imagenet_idx: 920, folder: traffic_light}
+  - {name: street sign,        imagenet_idx: 919, folder: street_sign,      aliases: [streets sign]}
+  - {name: monitor,            imagenet_idx: 664, folder: monitor,
+     lenient: {782: screen, 527: desktop computer, 851: television}}
+  - {name: vending machine,    imagenet_idx: 886, folder: vending_machine}
+  - {name: mouse,              imagenet_idx: 673, folder: computer_mouse,   aliases: [computer mouse]}
+  - {name: water bottle,       imagenet_idx: 898, folder: water_bottle,
+     lenient: {899: water jug, 737: pop bottle}}
+  - {name: desk,               imagenet_idx: 526, folder: desk}
+  - {name: printer,            imagenet_idx: 742, folder: printer,
+     lenient: {713: photocopier}}
+  - {name: lampshade,          imagenet_idx: 619, folder: lampshade,
+     lenient: {846: table lamp}}
+  - {name: pencil sharpener,   imagenet_idx: 710, folder: pencil_sharpener}
+  - {name: wallet,             imagenet_idx: 893, folder: wallet}
+  - {name: laptop,             imagenet_idx: 620, folder: laptop,
+     lenient: {681: notebook}}
+  - {name: running shoe,       imagenet_idx: 770, folder: running_shoe,     aliases: [running shoes]}
+  - {name: folding chair,      imagenet_idx: 559, folder: chair,            aliases: [chair],
+     accept: {765: rocking chair, 423: barber chair, 857: throne}}
+  - {name: mountain bike,      imagenet_idx: 671, folder: mountain_bike}
+  - {name: golfcart,           imagenet_idx: 575, folder: golf_cart,        aliases: [golf cart]}
+  - {name: swab,               imagenet_idx: 840, folder: mop,              aliases: [mop]}
+  - {name: sports car,         imagenet_idx: 817, folder: sports_car,
+     lenient: {511: convertible}}
+  - {name: banana,             imagenet_idx: 954, folder: banana}
+  - {name: screwdriver,        imagenet_idx: 784, folder: screwdriver}
+  - {name: cellular telephone, imagenet_idx: 487, folder: cell_phone,       aliases: [phone, cell phone],
+     accept: {528: dial telephone, 707: pay-phone}}
+  - {name: vacuum,             imagenet_idx: 882, folder: vacuum,           aliases: [vacuum cleaner]}
+  - {name: analog clock,       imagenet_idx: 409, folder: clock,            aliases: [clock],
+     accept: {892: wall clock}}
+  - {name: orange,             imagenet_idx: 950, folder: orange}
+  - {name: coffee mug,         imagenet_idx: 504, folder: coffee_mug,       aliases: [mug],
+     lenient: {968: cup}}
+  - {name: toilet seat,        imagenet_idx: 861, folder: toilet_seat}

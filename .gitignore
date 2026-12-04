@@ -18,6 +18,8 @@ CLAUDE.md
 # Datasets (never commit raw data)
 data/raw/*
 data/external/*
+# own-photo spreadsheet (raw data); data/own_photos.csv is committed
+data/*.xlsx
 !data/raw/.gitkeep
 !data/external/.gitkeep
 

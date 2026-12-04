@@ -1,0 +1,6 @@
+model,fold,n_train_photos,n_iters,final_loss,skipped_too_small,seconds,checkpoint
+nafnet,0,80,300,-25.61587619781494,own/lampshade/r009;own/lampshade/r010,3569.1,results/checkpoints/own_cv/nafnet_fold0.pth
+nafnet,1,80,300,-28.003543853759766,,2129.4,results/checkpoints/own_cv/nafnet_fold1.pth
+nafnet,2,80,300,-30.605961799621582,own/lampshade/r009;own/lampshade/r010,1305.5,results/checkpoints/own_cv/nafnet_fold2.pth
+nafnet,3,80,300,-34.28175067901611,own/lampshade/r009;own/lampshade/r010,1365.5,results/checkpoints/own_cv/nafnet_fold3.pth
+nafnet,4,80,300,-31.075825691223145,own/lampshade/r009;own/lampshade/r010,3604.7,results/checkpoints/own_cv/nafnet_fold4.pth

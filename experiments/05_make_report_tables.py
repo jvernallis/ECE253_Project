@@ -48,6 +48,11 @@ REQUIRED_ROWS = {
                   ("classifier_finetune", "Classifier-side fine-tuning (not frozen)")],
 }
 
+# A required row may be filled by another method label: on our own photos the fine-tuned
+# learned methods are 5-fold cross-validated (`*_finetuned_cv`, see docs/decisions.md).
+ROW_ALIASES = {"nafnet_finetuned": ("nafnet_finetuned", "nafnet_finetuned_cv"),
+               "zerodce_finetuned": ("zerodce_finetuned", "zerodce_finetuned_cv")}
+
 
 def load_results(results: Path, artifact: str, suffix: str = "", include_ft: bool = True) -> pd.DataFrame:
     frames = []
@@ -83,7 +88,8 @@ def comparison_table(df: pd.DataFrame, artifact: str, n_boot: int = 2000, seed: 
             continue
         any_found = False
         for src, clf in groups:
-            g = deg[(deg["source"] == src) & (deg["classifier"] == clf) & (deg["method"] == key)]
+            g = deg[(deg["source"] == src) & (deg["classifier"] == clf)
+                    & deg["method"].isin(ROW_ALIASES.get(key, (key,)))]
             if key == "classifier_finetune" and "_ft_" not in clf:
                 continue
             if key != "classifier_finetune" and "_ft_" in clf:
@@ -96,7 +102,8 @@ def comparison_table(df: pd.DataFrame, artifact: str, n_boot: int = 2000, seed: 
             ref_clf = clf.split("_ft_")[0]
             none = deg[(deg["source"] == src) & (deg["classifier"] == ref_clf) & (deg["method"] == "none")]
             delta = t1[0] - none["correct_top1"].mean() if len(none) else float("nan")
-            rows.append({"artifact": artifact, "row": title, "method": key, "source": src, "classifier": clf,
+            rows.append({"artifact": artifact, "row": title, "method": ",".join(sorted(set(g["method"]))),
+                         "source": src, "classifier": clf,
                          "n_images": len(g), "n_scenes": g["scene_id"].nunique(),
                          "top1": t1[0], "top1_ci_lo": t1[1], "top1_ci_hi": t1[2],
                          "top5": t5[0], "top5_ci_lo": t5[1], "top5_ci_hi": t5[2],

@@ -1,0 +1,101 @@
+row,image_id,file,label_raw,class_name,folder,imagenet_idx,scene_id,fold,width,height
+1,own/chair/r001,data/raw/own/chair/r001.jpg,chair,folding chair,chair,559,own/chair/g001,2,1536,2048
+2,own/trash_can/r002,data/raw/own/trash_can/r002.jpg,trash can,ashcan,trash_can,412,own/trash_can/g002,3,1536,2048
+3,own/mountain_bike/r003,data/raw/own/mountain_bike/r003.jpg,mountain bike,mountain bike,mountain_bike,671,own/mountain_bike/g003,4,1536,2048
+4,own/street_sign/r004,data/raw/own/street_sign/r004.jpg,street sign,street sign,street_sign,919,own/street_sign/g004,4,1536,2048
+5,own/umbrella/r005,data/raw/own/umbrella/r005.jpg,ubrella,umbrella,umbrella,879,own/umbrella/g005,0,1536,2048
+6,own/golf_cart/r006,data/raw/own/golf_cart/r006.jpg,golf cart,golfcart,golf_cart,575,own/golf_cart/g006,3,1536,2048
+7,own/mop/r007,data/raw/own/mop/r007.jpg,mop,swab,mop,840,own/mop/g007,2,1536,2048
+8,own/trash_can/r008,data/raw/own/trash_can/r008.jpg,trash can,ashcan,trash_can,412,own/trash_can/g008,4,1536,2048
+9,own/lampshade/r009,data/raw/own/lampshade/r009.jpg,lampshade,lampshade,lampshade,619,own/lampshade/g009,1,578,2002
+10,own/lampshade/r010,data/raw/own/lampshade/r010.jpg,lampshade,lampshade,lampshade,619,own/lampshade/g009,1,623,2048
+11,own/water_bottle/r011,data/raw/own/water_bottle/r011.jpg,water bottle,water bottle,water_bottle,898,own/water_bottle/g011,0,1536,2048
+12,own/backpack/r012,data/raw/own/backpack/r012.jpg,backpack,backpack,backpack,414,own/backpack/g012,3,1536,2048
+13,own/backpack/r013,data/raw/own/backpack/r013.jpg,backpack,backpack,backpack,414,own/backpack/g012,3,1536,2048
+14,own/trash_can/r014,data/raw/own/trash_can/r014.jpg,trash can,ashcan,trash_can,412,own/trash_can/g014,4,1536,2048
+15,own/backpack/r015,data/raw/own/backpack/r015.jpg,back pack,backpack,backpack,414,own/backpack/g015,2,1536,2048
+16,own/vending_machine/r016,data/raw/own/vending_machine/r016.jpg,vending machine,vending machine,vending_machine,886,own/vending_machine/g016,0,1536,2048
+17,own/sports_car/r017,data/raw/own/sports_car/r017.jpg,sports car,sports car,sports_car,817,own/sports_car/g017,1,1536,2048
+18,own/street_sign/r018,data/raw/own/street_sign/r018.jpg,streets sign,street sign,street_sign,919,own/street_sign/g018,1,1536,2048
+19,own/street_sign/r019,data/raw/own/street_sign/r019.jpg,streets sign,street sign,street_sign,919,own/street_sign/g018,1,1536,2048
+20,own/street_sign/r020,data/raw/own/street_sign/r020.jpg,streets sign,street sign,street_sign,919,own/street_sign/g018,1,1536,2048
+21,own/trash_can/r021,data/raw/own/trash_can/r021.jpg,trash can,ashcan,trash_can,412,own/trash_can/g021,3,1536,2048
+22,own/street_sign/r022,data/raw/own/street_sign/r022.jpg,streets sign,street sign,street_sign,919,own/street_sign/g022,2,1536,2048
+23,own/trash_can/r023,data/raw/own/trash_can/r023.jpg,trash can,ashcan,trash_can,412,own/trash_can/g023,1,1536,2048
+24,own/ballpoint_pen/r024,data/raw/own/ballpoint_pen/r024.jpg,ball point pen,ballpoint,ballpoint_pen,418,own/ballpoint_pen/g024,4,1536,2048
+25,own/banana/r025,data/raw/own/banana/r025.jpg,banana,banana,banana,954,own/banana/g025,2,1536,2048
+26,own/screwdriver/r026,data/raw/own/screwdriver/r026.jpg,screwdriver,screwdriver,screwdriver,784,own/screwdriver/g026,0,1536,2048
+27,own/ballpoint_pen/r027,data/raw/own/ballpoint_pen/r027.jpg,ball point pen,ballpoint,ballpoint_pen,418,own/ballpoint_pen/g027,2,1536,2048
+28,own/ballpoint_pen/r028,data/raw/own/ballpoint_pen/r028.jpg,ball point pen,ballpoint,ballpoint_pen,418,own/ballpoint_pen/g027,2,1536,2048
+29,own/trash_can/r029,data/raw/own/trash_can/r029.jpg,trash can,ashcan,trash_can,412,own/trash_can/g029,0,1536,2048
+30,own/umbrella/r030,data/raw/own/umbrella/r030.jpg,umbrella,umbrella,umbrella,879,own/umbrella/g030,2,1536,2048
+31,own/umbrella/r031,data/raw/own/umbrella/r031.jpg,umbrella,umbrella,umbrella,879,own/umbrella/g030,2,1536,2048
+32,own/pencil_sharpener/r032,data/raw/own/pencil_sharpener/r032.jpg,pencil sharpener,pencil sharpener,pencil_sharpener,710,own/pencil_sharpener/g032,3,1536,2048
+33,own/backpack/r033,data/raw/own/backpack/r033.jpg,back pack,backpack,backpack,414,own/backpack/g033,4,1536,2048
+34,own/ballpoint_pen/r034,data/raw/own/ballpoint_pen/r034.jpg,ball point pen,ballpoint,ballpoint_pen,418,own/ballpoint_pen/g034,3,1536,2048
+35,own/ballpoint_pen/r035,data/raw/own/ballpoint_pen/r035.jpg,ball point pen,ballpoint,ballpoint_pen,418,own/ballpoint_pen/g034,3,1536,2048
+36,own/ballpoint_pen/r036,data/raw/own/ballpoint_pen/r036.jpg,ball point pen,ballpoint,ballpoint_pen,418,own/ballpoint_pen/g034,3,1536,2048
+37,own/backpack/r037,data/raw/own/backpack/r037.jpg,backpack,backpack,backpack,414,own/backpack/g037,2,1536,2048
+38,own/cell_phone/r038,data/raw/own/cell_phone/r038.jpg,phone,cellular telephone,cell_phone,487,own/cell_phone/g038,0,1536,2048
+39,own/wallet/r039,data/raw/own/wallet/r039.jpg,wallet,wallet,wallet,893,own/wallet/g039,4,1536,2048
+40,own/laptop/r040,data/raw/own/laptop/r040.jpg,laptop,laptop,laptop,620,own/laptop/g040,2,2048,1536
+41,own/wallet/r041,data/raw/own/wallet/r041.jpg,wallet,wallet,wallet,893,own/wallet/g041,3,1536,2048
+42,own/laptop/r042,data/raw/own/laptop/r042.jpg,laptop,laptop,laptop,620,own/laptop/g042,0,1536,2048
+43,own/running_shoe/r043,data/raw/own/running_shoe/r043.jpg,running shoes,running shoe,running_shoe,770,own/running_shoe/g043,4,1536,2048
+44,own/trash_can/r044,data/raw/own/trash_can/r044.jpg,trash can,ashcan,trash_can,412,own/trash_can/g044,4,1536,2048
+45,own/umbrella/r045,data/raw/own/umbrella/r045.jpg,umbrella,umbrella,umbrella,879,own/umbrella/g045,3,1536,2048
+46,own/umbrella/r046,data/raw/own/umbrella/r046.jpg,umbrella,umbrella,umbrella,879,own/umbrella/g045,3,1536,2048
+47,own/desk/r047,data/raw/own/desk/r047.jpg,desk,desk,desk,526,own/desk/g047,1,1536,2048
+48,own/monitor/r048,data/raw/own/monitor/r048.jpg,monitor,monitor,monitor,664,own/monitor/g048,1,2048,1536
+49,own/monitor/r049,data/raw/own/monitor/r049.jpg,monitor,monitor,monitor,664,own/monitor/g048,1,2048,1536
+50,own/monitor/r050,data/raw/own/monitor/r050.jpg,monitor,monitor,monitor,664,own/monitor/g048,1,2048,1536
+51,own/backpack/r051,data/raw/own/backpack/r051.jpg,backpack,backpack,backpack,414,own/backpack/g051,0,1536,2048
+52,own/umbrella/r052,data/raw/own/umbrella/r052.jpg,umbrella,umbrella,umbrella,879,own/umbrella/g052,4,1536,2048
+53,own/bookcase/r053,data/raw/own/bookcase/r053.jpg,bookcase,bookcase,bookcase,453,own/bookcase/g053,4,1536,2048
+54,own/bookcase/r054,data/raw/own/bookcase/r054.jpg,bookcase,bookcase,bookcase,453,own/bookcase/g053,4,1536,2048
+55,own/bookcase/r055,data/raw/own/bookcase/r055.jpg,bookcase,bookcase,bookcase,453,own/bookcase/g053,4,1536,2048
+56,own/trash_can/r056,data/raw/own/trash_can/r056.jpg,trash can,ashcan,trash_can,412,own/trash_can/g056,2,1536,2048
+57,own/desk/r057,data/raw/own/desk/r057.jpg,desk,desk,desk,526,own/desk/g057,4,1536,2048
+58,own/backpack/r058,data/raw/own/backpack/r058.jpg,backpack,backpack,backpack,414,own/backpack/g058,3,1536,2048
+59,own/bookcase/r059,data/raw/own/bookcase/r059.jpg,bookshelf,bookcase,bookcase,453,own/bookcase/g059,1,1536,2048
+60,own/vacuum/r060,data/raw/own/vacuum/r060.jpg,vacuum,vacuum,vacuum,882,own/vacuum/g060,3,1536,2048
+61,own/printer/r061,data/raw/own/printer/r061.jpg,printer,printer,printer,742,own/printer/g061,3,1536,2048
+62,own/bookcase/r062,data/raw/own/bookcase/r062.jpg,bookshelf,bookcase,bookcase,453,own/bookcase/g062,2,1536,2048
+63,own/bookcase/r063,data/raw/own/bookcase/r063.jpg,bookshelf,bookcase,bookcase,453,own/bookcase/g062,2,1536,2048
+64,own/pencil_sharpener/r064,data/raw/own/pencil_sharpener/r064.jpg,pencil sharpener,pencil sharpener,pencil_sharpener,710,own/pencil_sharpener/g064,1,1536,2048
+65,own/bookcase/r065,data/raw/own/bookcase/r065.jpg,bookshelf,bookcase,bookcase,453,own/bookcase/g065,0,1536,2048
+66,own/desk/r066,data/raw/own/desk/r066.jpg,desk,desk,desk,526,own/desk/g066,2,1536,2048
+67,own/bookcase/r067,data/raw/own/bookcase/r067.jpg,bookshelf,bookcase,bookcase,453,own/bookcase/g067,3,1536,2048
+68,own/printer/r068,data/raw/own/printer/r068.jpg,printer,printer,printer,742,own/printer/g068,4,1536,2048
+69,own/printer/r069,data/raw/own/printer/r069.jpg,printer,printer,printer,742,own/printer/g068,4,1536,2048
+70,own/monitor/r070,data/raw/own/monitor/r070.jpg,monitor,monitor,monitor,664,own/monitor/g070,3,1536,2048
+71,own/cup/r071,data/raw/own/cup/r071.jpg,cup,cup,cup,968,own/cup/g071,2,1536,2048
+72,own/cup/r072,data/raw/own/cup/r072.jpg,cup,cup,cup,968,own/cup/g071,2,1536,2048
+73,own/cup/r073,data/raw/own/cup/r073.jpg,cup,cup,cup,968,own/cup/g071,2,1536,2048
+74,own/clock/r074,data/raw/own/clock/r074.jpg,clock,analog clock,clock,409,own/clock/g074,4,1536,2048
+75,own/cup/r075,data/raw/own/cup/r075.jpg,cup,cup,cup,968,own/cup/g075,0,1536,2048
+76,own/water_bottle/r076,data/raw/own/water_bottle/r076.jpg,water bottle,water bottle,water_bottle,898,own/water_bottle/g076,1,1536,2048
+77,own/computer_mouse/r077,data/raw/own/computer_mouse/r077.jpg,computer mouse,mouse,computer_mouse,673,own/computer_mouse/g077,2,1536,2048
+78,own/monitor/r078,data/raw/own/monitor/r078.jpg,monitor,monitor,monitor,664,own/monitor/g078,4,2048,1536
+79,own/computer_mouse/r079,data/raw/own/computer_mouse/r079.jpg,computer mouse,mouse,computer_mouse,673,own/computer_mouse/g079,1,2048,1536
+80,own/vending_machine/r080,data/raw/own/vending_machine/r080.jpg,vending machine,vending machine,vending_machine,886,own/vending_machine/g080,4,1536,2048
+81,own/vending_machine/r081,data/raw/own/vending_machine/r081.jpg,vending machine,vending machine,vending_machine,886,own/vending_machine/g080,4,1536,2048
+82,own/trash_can/r082,data/raw/own/trash_can/r082.jpg,trash can,ashcan,trash_can,412,own/trash_can/g082,1,1536,2048
+83,own/water_bottle/r083,data/raw/own/water_bottle/r083.jpg,water bottle,water bottle,water_bottle,898,own/water_bottle/g083,3,1536,2048
+84,own/computer_mouse/r084,data/raw/own/computer_mouse/r084.jpg,computer mouse,mouse,computer_mouse,673,own/computer_mouse/g084,0,1536,2048
+85,own/computer_mouse/r085,data/raw/own/computer_mouse/r085.jpg,computer mouse,mouse,computer_mouse,673,own/computer_mouse/g084,0,1536,2048
+86,own/cup/r086,data/raw/own/cup/r086.jpg,cup,cup,cup,968,own/cup/g086,3,1536,2048
+87,own/vending_machine/r087,data/raw/own/vending_machine/r087.jpg,vending machine,vending machine,vending_machine,886,own/vending_machine/g087,1,1536,2048
+88,own/backpack/r088,data/raw/own/backpack/r088.jpg,backpack,backpack,backpack,414,own/backpack/g088,1,1536,2048
+89,own/traffic_light/r089,data/raw/own/traffic_light/r089.jpg,traffic light,traffic light,traffic_light,920,own/traffic_light/g089,0,1536,2048
+90,own/traffic_light/r090,data/raw/own/traffic_light/r090.jpg,traffic light,traffic light,traffic_light,920,own/traffic_light/g089,0,1536,2048
+91,own/traffic_light/r091,data/raw/own/traffic_light/r091.jpg,traffic light,traffic light,traffic_light,920,own/traffic_light/g089,0,1536,2048
+92,own/traffic_light/r092,data/raw/own/traffic_light/r092.jpg,traffic light,traffic light,traffic_light,920,own/traffic_light/g089,0,1536,2048
+93,own/traffic_light/r093,data/raw/own/traffic_light/r093.jpg,traffic light,traffic light,traffic_light,920,own/traffic_light/g089,0,1536,2048
+94,own/traffic_light/r094,data/raw/own/traffic_light/r094.jpg,traffic light,traffic light,traffic_light,920,own/traffic_light/g089,0,1536,2048
+95,own/orange/r095,data/raw/own/orange/r095.jpg,orange,orange,orange,950,own/orange/g095,3,1536,2048
+96,own/cup/r096,data/raw/own/cup/r096.jpg,cup,cup,cup,968,own/cup/g096,1,1536,2048
+97,own/coffee_mug/r097,data/raw/own/coffee_mug/r097.jpg,mug,coffee mug,coffee_mug,504,own/coffee_mug/g097,0,1536,2048
+98,own/ballpoint_pen/r098,data/raw/own/ballpoint_pen/r098.jpg,ball point pen,ballpoint,ballpoint_pen,418,own/ballpoint_pen/g098,0,1536,2048
+99,own/toilet_seat/r099,data/raw/own/toilet_seat/r099.jpg,toilet seat,toilet seat,toilet_seat,861,own/toilet_seat/g099,1,1536,2048
+100,own/running_shoe/r100,data/raw/own/running_shoe/r100.jpg,running shoe,running shoe,running_shoe,770,own/running_shoe/g100,2,1536,2048

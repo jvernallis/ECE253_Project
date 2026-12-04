@@ -5,6 +5,8 @@ a `type`. A method is called as  out, info = m(img, ctx)  where ctx may hold
   ref            : reference image (for PSNR-chosen selection; synthetic/aligned only)
   true_psf       : the known PSF (synthetic Eq. 5 only; oracle ablation)
   sel_classifier : frozen classifier used for entropy selection
+  fold           : the image's cross-validation fold (own photos; -1 otherwise), used by
+                   `weights_by_fold: "path/model_fold{fold}.pth"` entries
 Types: none, unsharp, deconv, nafnet, histeq, gamma, auto_gain, retinex,
 zerodce, cascade (see build_method).
 """
@@ -28,6 +30,34 @@ def build_method(spec: dict, cache: dict | None = None, device: str = "auto") ->
     cache = {} if cache is None else cache
     spec = copy.deepcopy(spec)
     t = spec.get("type", spec.get("label"))
+
+    if spec.get("weights_by_fold"):
+        # cross-validated checkpoints (own photos): each image is restored by the model of
+        # its own fold, i.e. one that was fine-tuned without that image (ctx["fold"])
+        pattern = spec.pop("weights_by_fold")
+        built: dict[int, Method] = {}
+
+        def _per_fold(img, ctx):
+            f = ctx.get("fold", -1)
+            if f is None or int(f) < 0:
+                raise ValueError(f"{spec.get('label')}: per-fold weights need an image fold")
+            f = int(f)
+            if f not in built:
+                w = pattern.format(fold=f)
+                if not resolve_path(w).exists():
+                    raise FileNotFoundError(f"{spec.get('label')}: checkpoint {w} not found "
+                                            f"(run experiments/own_cv_finetune.py)")
+                # keep one fold model in memory (16 GB unified memory on the M1); a reload
+                # happens at most once per photo, since all conditions of a photo share its fold
+                for old in list(built):
+                    old_w = str(resolve_path(pattern.format(fold=old)))
+                    for k in [k for k in cache if isinstance(k, tuple) and len(k) > 1 and k[1] == old_w]:
+                        del cache[k]
+                    del built[old]
+                built[f] = build_method({**spec, "weights": w}, cache, device)
+            out, info = built[f](img, ctx)
+            return out, {**info, "fold": f}
+        return _per_fold
 
     if t == "none":
         return lambda img, ctx: (img, {})

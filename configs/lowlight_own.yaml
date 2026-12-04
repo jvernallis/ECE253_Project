@@ -1,0 +1,14 @@
+# Experiment 03 (low light) on our own photos, ALL methods and ablations of
+# configs/lowlight.yaml plus zerodce_finetuned_cv. Parameters: Stage 2 ImageNet validation
+# (03_lowlight_classical: gamma 0.6; msrcr_adapted target_median 0.3, sigma_factor 0.75).
+include: [lowlight.yaml, own_photos.yaml]
+output_dir: results/03_lowlight_own
+chosen_params_from:
+  - results/03_lowlight_classical/synthetic/chosen_params.json
+# each ablation changes ONE thing from msrcr_adapted, so it uses msrcr_adapted's tuned
+# target median / sigma factor (keys a method does not use are ignored)
+chosen_params_share:
+  msrcr_adapted_no_denoise: msrcr_adapted
+  msrcr_adapted_fixed_sigma: msrcr_adapted
+  msrcr_adapted_enhance_first: msrcr_adapted
+  msrcr_fixed_map_denoise: msrcr_adapted

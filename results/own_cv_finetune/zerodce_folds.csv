@@ -1,0 +1,6 @@
+model,fold,n_train_photos,n_iters,final_loss,skipped_too_small,seconds,checkpoint
+zerodce,0,80,500,0.34525325894355774,,223.3,results/checkpoints/own_cv/zerodce_E0.6_fold0.pth
+zerodce,1,80,500,0.37988150119781494,,222.3,results/checkpoints/own_cv/zerodce_E0.6_fold1.pth
+zerodce,2,80,500,0.35481035709381104,,222.1,results/checkpoints/own_cv/zerodce_E0.6_fold2.pth
+zerodce,3,80,500,0.4494348168373108,,222.3,results/checkpoints/own_cv/zerodce_E0.6_fold3.pth
+zerodce,4,80,500,0.4184536337852478,,222.5,results/checkpoints/own_cv/zerodce_E0.6_fold4.pth

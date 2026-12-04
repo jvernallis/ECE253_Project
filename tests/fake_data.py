@@ -89,3 +89,56 @@ def build_fake_imagenet(root: str | Path, class_folders: tuple[str, ...] = ("ban
             k += 1
             save_image(root / cf / f"ILSVRC2012_val_{k:08d}.JPEG", _source(ci * 17 + i, size))
     return root
+
+
+def build_fake_xlsx(path: str | Path, labels: list[str], size: tuple[int, int] = (192, 256),
+                    two_cell_rows: tuple[int, ...] = (), unlabeled_picture_row: int | None = None) -> Path:
+    """Minimal .xlsx shaped like our dataset export: picture anchored in column A of
+    row i, its label (shared string) in column B. Pictures are skimage crops saved as
+    JPEG. `two_cell_rows` use twoCellAnchor instead of oneCellAnchor."""
+    import io
+    import zipfile
+
+    from PIL import Image
+
+    path = Path(path)
+    uniq = list(dict.fromkeys(labels))
+    sst = "".join(f"<si><t xml:space=\"preserve\">{s}</t></si>" for s in uniq)
+    rows = "".join(f'<row r="{i}"><c r="A{i}"/><c r="B{i}" t="s"><v>{uniq.index(lab)}</v></c></row>'
+                   for i, lab in enumerate(labels, start=1))
+    pic_rows = list(range(1, len(labels) + 1)) + ([unlabeled_picture_row] if unlabeled_picture_row else [])
+    anchors, rels = [], []
+    for k, r in enumerate(pic_rows, start=1):
+        frm = f"<xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{r - 1}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>"
+        pic = (f'<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="{k}" name="image{k}.jpg"/><xdr:cNvPicPr/></xdr:nvPicPr>'
+               f'<xdr:blipFill><a:blip r:embed="rId{k}"/></xdr:blipFill><xdr:spPr/></xdr:pic><xdr:clientData/>')
+        if r in two_cell_rows:
+            to = f"<xdr:to><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{r}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>"
+            anchors.append(f"<xdr:twoCellAnchor>{frm}{to}{pic}</xdr:twoCellAnchor>")
+        else:
+            anchors.append(f'<xdr:oneCellAnchor>{frm}<xdr:ext cx="1" cy="1"/>{pic}</xdr:oneCellAnchor>')
+        rels.append(f'<Relationship Id="rId{k}" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+                    f'relationships/image" Target="../media/image{k}.jpg"/>')
+    R = "http://schemas.openxmlformats.org/package/2006/relationships"
+    M = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    OR = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("xl/workbook.xml", f'<workbook xmlns="{M}" xmlns:r="{OR}"><sheets>'
+                                      f'<sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>')
+        z.writestr("xl/_rels/workbook.xml.rels", f'<Relationships xmlns="{R}"><Relationship Id="rId1" '
+                   f'Type="{OR}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>')
+        z.writestr("xl/sharedStrings.xml", f'<sst xmlns="{M}">{sst}</sst>')
+        z.writestr("xl/worksheets/sheet1.xml", f'<worksheet xmlns="{M}" xmlns:r="{OR}"><sheetData>{rows}'
+                   f'</sheetData><drawing r:id="rId1"/></worksheet>')
+        z.writestr("xl/worksheets/_rels/sheet1.xml.rels", f'<Relationships xmlns="{R}"><Relationship Id="rId1" '
+                   f'Type="{OR}/drawing" Target="../drawings/drawing1.xml"/></Relationships>')
+        z.writestr("xl/drawings/drawing1.xml",
+                   '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" '
+                   f'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="{OR}">'
+                   + "".join(anchors) + "</xdr:wsDr>")
+        z.writestr("xl/drawings/_rels/drawing1.xml.rels", f'<Relationships xmlns="{R}">{"".join(rels)}</Relationships>')
+        for k in range(1, len(pic_rows) + 1):
+            buf = io.BytesIO()
+            Image.fromarray((_source(k * 7, size) * 255).astype(np.uint8)).save(buf, "JPEG", quality=92)
+            z.writestr(f"xl/media/image{k}.jpg", buf.getvalue())
+    return path

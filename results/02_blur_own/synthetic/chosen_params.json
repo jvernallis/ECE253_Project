@@ -1,0 +1,23 @@
+{
+  "chosen": {
+    "unsharp": {
+      "amount": 1.0,
+      "radius": 2.0
+    },
+    "wiener_unmodified": {
+      "param": 0.01
+    },
+    "rl_unmodified": {
+      "param": 30
+    },
+    "wiener_roi_fixed": {
+      "param": 0.001
+    }
+  },
+  "source_files": {
+    "unsharp": "results/02_blur_classical/synthetic/chosen_params.json",
+    "wiener_unmodified": "results/02_blur_classical/synthetic/chosen_params.json",
+    "rl_unmodified": "results/02_blur_classical/synthetic/chosen_params.json",
+    "wiener_roi_fixed": "results/02_blur_mpc1/synthetic/chosen_params.json"
+  }
+}

@@ -17,6 +17,30 @@ class ClassInfo:
     imagenet_idx: int
     folder: str
     confusable: tuple[int, ...] = field(default_factory=tuple)
+    # Extra ImageNet indices counted CORRECT: only for labels broader than any single
+    # ImageNet class (own photos: chair, clock, phone). {idx: torchvision name}.
+    accept: dict[int, str] = field(default_factory=dict, hash=False, compare=False)
+    # Close neighbors counted correct only in the secondary "lenient" metric.
+    lenient: dict[int, str] = field(default_factory=dict, hash=False, compare=False)
+    aliases: tuple[str, ...] = field(default_factory=tuple)
+
+    @property
+    def correct_set(self) -> tuple[int, ...]:
+        """ImageNet indices that count as correct (primary metrics)."""
+        return (self.imagenet_idx, *sorted(self.accept))
+
+    @property
+    def lenient_set(self) -> tuple[int, ...]:
+        """Indices correct under the secondary lenient metric (correct_set + lenient)."""
+        return (*self.correct_set, *sorted(self.lenient))
+
+
+def _idx_map(raw) -> dict[int, str]:
+    if not raw:
+        return {}
+    if isinstance(raw, dict):
+        return {int(k): str(v) for k, v in raw.items()}
+    return {int(k): "" for k in raw}
 
 
 def load_classes(path: str | Path = DEFAULT_CLASSES_FILE) -> list[ClassInfo]:
@@ -24,7 +48,9 @@ def load_classes(path: str | Path = DEFAULT_CLASSES_FILE) -> list[ClassInfo]:
         raw = yaml.safe_load(f)["classes"]
     return [ClassInfo(name=c["name"], imagenet_idx=int(c["imagenet_idx"]),
                       folder=c.get("folder", c["name"].replace(" ", "_").lower()),
-                      confusable=tuple(c.get("confusable", []) or []))
+                      confusable=tuple(c.get("confusable", []) or []),
+                      accept=_idx_map(c.get("accept")), lenient=_idx_map(c.get("lenient")),
+                      aliases=tuple(c.get("aliases", []) or []))
             for c in raw]
 
 
@@ -54,4 +80,12 @@ def check_against_categories(classes: list[ClassInfo], categories: list[str]) ->
             problems.append(f"duplicate folder {c.folder}")
         seen_idx.add(c.imagenet_idx)
         seen_folder.add(c.folder)
+        for kind, extra in (("accept", c.accept), ("lenient", c.lenient)):
+            for i, nm in extra.items():
+                if not 0 <= i < len(categories):
+                    problems.append(f"{c.name}: {kind} index {i} out of range")
+                elif nm and categories[i] != nm:
+                    problems.append(f"{c.name}: {kind} index {i} is '{categories[i]}' in torchvision, not '{nm}'")
+        if set(c.accept) & set(c.lenient):
+            problems.append(f"{c.name}: an index is in both accept and lenient")
     return problems

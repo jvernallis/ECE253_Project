@@ -1,0 +1,35 @@
+{
+  "chosen": {
+    "gamma": {
+      "gamma": 0.6
+    },
+    "msrcr_adapted": {
+      "retinex.target_median": 0.3,
+      "sigma_factor": 0.75
+    },
+    "msrcr_adapted_no_denoise": {
+      "retinex.target_median": 0.3,
+      "sigma_factor": 0.75
+    },
+    "msrcr_adapted_fixed_sigma": {
+      "retinex.target_median": 0.3,
+      "sigma_factor": 0.75
+    },
+    "msrcr_adapted_enhance_first": {
+      "retinex.target_median": 0.3,
+      "sigma_factor": 0.75
+    },
+    "msrcr_fixed_map_denoise": {
+      "retinex.target_median": 0.3,
+      "sigma_factor": 0.75
+    }
+  },
+  "source_files": {
+    "gamma": "results/03_lowlight_classical/synthetic/chosen_params.json",
+    "msrcr_adapted": "results/03_lowlight_classical/synthetic/chosen_params.json",
+    "msrcr_adapted_no_denoise": "shared from msrcr_adapted",
+    "msrcr_adapted_fixed_sigma": "shared from msrcr_adapted",
+    "msrcr_adapted_enhance_first": "shared from msrcr_adapted",
+    "msrcr_fixed_map_denoise": "shared from msrcr_adapted"
+  }
+}
