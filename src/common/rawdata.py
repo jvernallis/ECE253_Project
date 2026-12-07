@@ -1,4 +1,6 @@
-"""Our own photos: scene discovery, structure checks, and dataset helpers.
+"""Real degraded captures (the ORIGINAL capture plan): scene discovery, structure
+checks, and dataset helpers. No such scenes were collected; the photos we did take are
+handled by own_photos.py. This code is kept and tested.
 
 Layout:  data/raw/<artifact>/<class_folder>/<scene_id>/
            ref.<ext>                 sharp, well-lit tripod reference

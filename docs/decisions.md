@@ -122,7 +122,8 @@ design choices):
 
 **Shared-code changes** (for Jesse): `src/common/classes.py` (accept / lenient / aliases),
 `src/common/metrics.py` (label sets, lenient columns, `recovery_summary`,
-`bootstrap_ratio_ci`), `src/common/experiment.py` (`source: own`, `dataset` / `image_id` /
+`bootstrap_ratio_ci`), `src/common/experiment.py` (now the package `src/common/experiment/`;
+`source: own`, `dataset` / `image_id` /
 `fold` columns, `chosen_params_from`, `chosen_params_share`, `summary_vs_clean.csv`,
 `only_sources`), `src/common/methods.py` (`weights_by_fold`), new `src/common/own_photos.py`.
 `configs/blur.yaml` and `configs/lowlight.yaml` gain `*_finetuned_cv` methods that only run

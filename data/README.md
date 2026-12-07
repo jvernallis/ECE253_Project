@@ -15,6 +15,10 @@ python experiments/import_own_photos.py --xlsx data/Ece253_dataset.xlsx
 - Writes `data/raw/own/<class_folder>/r<row>.<ext>` (original bytes; not committed) and the
   manifest `data/own_photos.csv` (**committed**): row, image_id, file, label_raw,
   class_name, folder, imagenet_idx, scene_id, fold, width, height.
+- The photos are too large for git. They are shared as a zip (`own.zip`, about 38 MB):
+  unzip it in `data/raw/` so the files land in `data/raw/own/<class_folder>/`, which is
+  where `data/own_photos.csv` points. The import above only has to be run again if the
+  spreadsheet changes.
 - Labels are mapped to ImageNet classes by `configs/own_classes.yaml` (aliases fix typos
   such as "ubrella", "streets sign", "back pack"). An unknown label stops the import.
 - `scene_id`: consecutive rows with the same class are one scene (76 scenes). `fold`:
@@ -51,6 +55,9 @@ python experiments/prepare_imagenet_subset.py --val-dir /path/to/val --synset-ma
 # Kaggle flat layout:
 python experiments/prepare_imagenet_subset.py --val-dir /path/to/ILSVRC/Data/CLS-LOC/val \
     --solution-csv LOC_val_solution.csv --synset-mapping LOC_synset_mapping.txt
+# class-index layout (1000 folders named 00000 ... 00999, e.g. a Kaggle copy): detected automatically
+python experiments/prepare_imagenet_subset.py --val-dir /path/to/val
+# the split files are already committed; only rebuild them for a new subset
 python experiments/make_splits.py --artifact imagenet --root data/external/imagenet_val30
 ```
 
@@ -59,5 +66,5 @@ python experiments/make_splits.py --artifact imagenet --root data/external/image
 - **LOL** (low light, no class labels): `data/external/LOL/eval15/{low,high}/...`
 - **ExDark** (optional; 12 classes need a class → set-of-ImageNet-indices mapping;
   report it separately).
-These are used only for PSNR/SSIM checks. Loaders are written in Stage 2, once the
-sets are placed.
+These were planned for PSNR/SSIM checks only. They were not used, and no loaders
+for them exist in the code.

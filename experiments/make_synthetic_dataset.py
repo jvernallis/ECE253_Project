@@ -27,11 +27,11 @@ import _bootstrap  # noqa: F401
 
 from src.classify.models import build_classifiers
 from src.common.config import load_config, resolve_path
-from src.common.experiment import (load_items, plot_accuracy_vs_severity, resolve_conditions,
-                                   synthetic_conditions)
+from src.common.experiment import (load_items, plot_accuracy_vs_severity,
+                                   resolve_conditions, synthetic_conditions)
 from src.common.io import load_image, resize_long_side, to_uint8
 from src.common.logging_utils import get_logger
-from src.common.metrics import classification_rows, summarize
+from src.common.metrics import SUMMARY_GROUPS, classification_rows, summarize
 from src.common.runmeta import write_run_metadata
 from src.common.seeding import seed_everything
 
@@ -87,8 +87,7 @@ def evaluate_dataset(cfg: dict, data_dir: Path, man: pd.DataFrame, out_dir: Path
     write_run_metadata(out_dir / "per_image.csv", cfg, {"dataset_dir": str(data_dir), "n_rows": len(res),
                                                          "classifiers": "frozen torchvision ImageNet-1k"})
     b = cfg.get("bootstrap", {})
-    summ = summarize(res, ["source", "condition_type", "severity", "severity_value", "method", "classifier"],
-                     n_boot=b.get("n_boot", 2000), ci=b.get("ci", 0.95), seed=cfg["seed"])
+    summ = summarize(res, SUMMARY_GROUPS, n_boot=b.get("n_boot", 2000), ci=b.get("ci", 0.95), seed=cfg["seed"])
     summ.to_csv(out_dir / "summary.csv", index=False)
     plot_accuracy_vs_severity(summ, out_dir)
     return res

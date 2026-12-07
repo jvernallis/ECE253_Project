@@ -43,17 +43,20 @@ def _weights_enum(name: str, weights: str | None):
 
 
 def weights_path(name: str, weights: str | None = None) -> Path:
+    """Where torch hub caches the weights file of a torchvision classifier."""
     w = _weights_enum(name, weights)
     return Path(torch.hub.get_dir()) / "checkpoints" / Path(w.url).name
 
 
 def weights_available(name: str, weights: str | None = None) -> bool:
+    """True if the classifier's weights are already downloaded (always True for `dummy`)."""
     if name == "dummy":
         return True
     return weights_path(name, weights).exists()
 
 
-def _to_tensor(img: np.ndarray) -> torch.Tensor:
+def to_tensor(img: np.ndarray) -> torch.Tensor:
+    """HxWx3 image (uint8 or float in [0, 1]) -> 3xHxW float tensor clamped to [0, 1]."""
     if img.dtype == np.uint8:
         img = img.astype(np.float32) / 255.0
     return torch.from_numpy(np.ascontiguousarray(img.transpose(2, 0, 1))).float().clamp(0, 1)
@@ -81,14 +84,16 @@ class FrozenClassifier:
 
     @torch.no_grad()
     def logits(self, images: Sequence[np.ndarray]) -> np.ndarray:
+        """Raw class scores, shape (N, 1000), computed in batches."""
         out = []
         for i in range(0, len(images), self.batch_size):
-            batch = torch.stack([self._transform(_to_tensor(im))
+            batch = torch.stack([self._transform(to_tensor(im))
                                  for im in images[i:i + self.batch_size]])
             out.append(self._model(batch.to(self.device)).float().cpu())
         return torch.cat(out).numpy() if out else np.zeros((0, 1000), np.float32)
 
     def predict_proba(self, images: Sequence[np.ndarray]) -> np.ndarray:
+        """Softmax probabilities, shape (N, 1000)."""
         lg = torch.from_numpy(self.logits(images))
         return F.softmax(lg, dim=1).numpy()
 

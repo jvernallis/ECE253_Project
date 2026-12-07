@@ -26,14 +26,14 @@ from torch.utils.data import DataLoader, Dataset
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from src.classify.models import _to_tensor  # noqa: E402
+from src.classify.models import to_tensor  # noqa: E402
 from src.common.config import load_config, resolve_path  # noqa: E402
 from src.common.device import get_device  # noqa: E402
-from src.common.experiment import (load_items, plot_accuracy_vs_severity, resolve_conditions,  # noqa: E402
-                                   run_rows, synthetic_conditions)
+from src.common.experiment import (load_items, plot_accuracy_vs_severity,  # noqa: E402
+                                   resolve_conditions, run_rows, synthetic_conditions)
 from src.common.io import load_image, resize_long_side  # noqa: E402
 from src.common.logging_utils import get_logger  # noqa: E402
-from src.common.metrics import summarize  # noqa: E402
+from src.common.metrics import SUMMARY_GROUPS, summarize  # noqa: E402
 from src.common.runmeta import write_run_metadata  # noqa: E402
 from src.common.seeding import seed_everything  # noqa: E402
 
@@ -72,7 +72,7 @@ class DegradedTrainSet(Dataset):
             img = conds[rng.integers(len(conds))].image
         if rng.random() < 0.5:
             img = img[:, ::-1]
-        return self.tf(_to_tensor(np.ascontiguousarray(img))), it.label
+        return self.tf(to_tensor(np.ascontiguousarray(img))), it.label
 
 
 def train(model, loader, epochs: int, lr: float, freeze_backbone: bool, device, max_iters=None):
@@ -107,7 +107,7 @@ class FineTunedClassifier:
     def predict_proba(self, images):
         out = []
         for i in range(0, len(images), self.bs):
-            b = torch.stack([self.tf(_to_tensor(im)) for im in images[i:i + self.bs]]).to(self.device)
+            b = torch.stack([self.tf(to_tensor(im)) for im in images[i:i + self.bs]]).to(self.device)
             out.append(F.softmax(self.model(b).float(), 1).cpu())
         return torch.cat(out).numpy()
 
@@ -141,8 +141,7 @@ def run(cfg: dict, artifact: str, out_root: Path, eval_max_per_class: int | None
                                                     "eval_max_per_class": eval_max_per_class,
                                                     "n_test_scenes": len({i.scene_id for i in test_items})})
     b = cfg.get("bootstrap", {})
-    summ = summarize(df, ["source", "condition_type", "severity", "severity_value", "method", "classifier"],
-                     n_boot=b.get("n_boot", 2000), seed=cfg["seed"])
+    summ = summarize(df, SUMMARY_GROUPS, n_boot=b.get("n_boot", 2000), seed=cfg["seed"])
     summ.to_csv(out / "summary.csv", index=False)
     plot_accuracy_vs_severity(summ, out)
     return df

@@ -23,7 +23,6 @@ per-method CIs above cannot show whether one method beats another).
 from __future__ import annotations
 
 import argparse
-import importlib
 import sys
 from pathlib import Path
 
@@ -33,6 +32,7 @@ import yaml
 
 from src.common.config import resolve_path
 from src.common.metrics import bootstrap_ci, paired_diff_ci, recovery_summary
+from src.common.report_tables import method_order
 
 KEY = ["scene_id", "condition", "method", "classifier"]
 
@@ -52,14 +52,6 @@ def load_dataset(paths: list[str], dataset: str) -> tuple[pd.DataFrame, list[str
     if "image_id" not in df:
         df["image_id"] = df["scene_id"]
     return df.drop_duplicates([c for c in KEY + ["image_id"] if c in df]), missing
-
-
-def method_order(artifact: str, methods: list[str]) -> list[str]:
-    rep = importlib.import_module("05_make_report_tables")
-    req = [k for k, _ in rep.REQUIRED_ROWS.get(artifact, [])]
-    alias = {a: k for k, al in rep.ROW_ALIASES.items() for a in al}
-    rank = {m: (req.index(alias.get(m, m)) if alias.get(m, m) in req else len(req), m) for m in methods}
-    return sorted(methods, key=lambda m: rank[m])
 
 
 def table(df: pd.DataFrame, artifact: str, n_boot: int, seed: int) -> pd.DataFrame:

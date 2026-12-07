@@ -34,6 +34,8 @@ import cv2
 import numpy as np
 from skimage.transform import radon
 
+from src.common.io import rgb_to_luma
+
 
 @dataclass
 class PSFEstimate:
@@ -47,9 +49,10 @@ class PSFEstimate:
 
 
 def to_gray(img: np.ndarray) -> np.ndarray:
+    """Grayscale float32 image (Rec. 709 luma for RGB input)."""
     if img.ndim == 2:
         return img.astype(np.float32)
-    return (0.2126 * img[..., 0] + 0.7152 * img[..., 1] + 0.0722 * img[..., 2]).astype(np.float32)
+    return rgb_to_luma(img)
 
 
 def select_crop(gray: np.ndarray, size: int, stride: int | None = None,

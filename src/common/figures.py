@@ -17,8 +17,8 @@ import numpy as np
 import pandas as pd
 
 from src.classify.models import build_classifiers
-from src.common.experiment import (Item, _apply_params, active_methods, load_items, resolve_conditions,
-                                   synthetic_conditions)
+from src.common.experiment import (Item, active_methods, apply_params, load_items, resolve_conditions,
+                                   selection_classifier_name, synthetic_conditions)
 from src.common.io import load_image, resize_long_side
 from src.common.methods import build_method
 
@@ -27,12 +27,14 @@ BORDER_NOTE = "border: green = all classifiers correct, red = all wrong, amber =
 
 
 def class_names() -> list[str]:
+    """The 1000 ImageNet category names (torchvision order)."""
     from torchvision.models import ResNet50_Weights
     return list(ResNet50_Weights.IMAGENET1K_V2.meta["categories"])
 
 
 # ------------------------------------------------------------------ selection
 def degraded_eval(df: pd.DataFrame) -> pd.DataFrame:
+    """Rows of degraded (non-clean) conditions from the eval phase."""
     d = df[df["condition_type"] != "clean"]
     return d[d["phase"] == "eval"] if "phase" in d else d
 
@@ -83,26 +85,32 @@ class Regenerated:
 
 
 class Regenerator:
+    """Re-runs the methods of an experiment on chosen examples (same seeds and parameters).
+
+    Note: the per-image CV fold is not passed to the methods, so `weights_by_fold`
+    methods (`*_finetuned_cv`, own photos) cannot be regenerated here."""
+
     def __init__(self, cfg: dict, chosen: dict, methods: list[str] | None = None):
         self.cfg = cfg
-        specs = [_apply_params(m, chosen.get(m["label"], {})) for m in active_methods(cfg)]
+        specs = [apply_params(m, chosen.get(m["label"], {})) for m in active_methods(cfg)]
         if methods:
             specs = [s for s in specs if s["label"] in methods or s["label"] == "none"]
         self.specs = specs
         self.classifiers = build_classifiers(cfg)
-        sel_name = cfg.get("selection_classifier") or next(iter(self.classifiers))
-        self.sel = self.classifiers[sel_name]
+        self.sel = self.classifiers[selection_classifier_name(cfg, self.classifiers)]
         cache: dict = {}
         self.fns = {s["label"]: (s, build_method(s, cache, cfg.get("device", "auto"))) for s in specs}
         self.items = {i.scene_id: i for i in load_items(cfg, ["adapt", "val", "test"])}
 
     def conditions(self, scene_id: str):
+        """(item, clean image, all synthetic conditions) for one scene."""
         it = self.items[scene_id]
         clean = resize_long_side(load_image(it.path), self.cfg.get("working_long_side"),
                                  self.cfg.get("allow_upscale", False))
         return it, clean, list(synthetic_conditions(clean, it, resolve_conditions(self.cfg), self.cfg["seed"]))
 
     def run(self, scene_id: str, condition: str) -> Regenerated:
+        """Outputs of every method on one (scene, condition), with each classifier's top-1."""
         it, clean, conds = self.conditions(scene_id)
         cond = next(c for c in conds if c.name == condition)
         outs: dict[str, np.ndarray] = {}
@@ -226,6 +234,7 @@ def severity_strip(rg: Regenerator, df: pd.DataFrame, scene_id: str, ctype: str,
 
 
 def count_mismatches(reg: Regenerated, df: pd.DataFrame) -> int:
+    """How many regenerated top-1 predictions differ from the ones in per_image.csv."""
     r = df[(df.scene_id == reg.item.scene_id) & (df.condition == reg.condition)]
     n = 0
     for _, row in r.iterrows():

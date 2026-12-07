@@ -8,7 +8,8 @@ composite grids as Stage 2. Every result row is therefore source=synthetic,
 dataset=own_photos.
 
 Layout written by import_xlsx():
-  data/raw/own/<class_folder>/r<row>.<ext>     the photo bytes, unchanged (not committed)
+  data/raw/own/<class_folder>/r<row>.<ext>     the photo bytes, unchanged (not committed;
+                                               shared as own.zip, see data/README.md)
   data/own_photos.csv                          manifest (committed): row, image_id, file,
                                                label_raw, class_name, folder, imagenet_idx,
                                                scene_id, fold, width, height

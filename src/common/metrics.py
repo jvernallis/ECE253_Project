@@ -77,6 +77,10 @@ def ssim(ref: np.ndarray, img: np.ndarray) -> float:
 
 
 # -------------------------------------------------------------------- bootstrap
+# default grouping of per-image rows for summary.csv and the by-severity tables
+SUMMARY_GROUPS = ["source", "condition_type", "severity", "severity_value", "method", "classifier"]
+
+
 def bootstrap_ci(values: Sequence[float], scenes: Sequence[str], n_boot: int = 2000,
                  ci: float = 0.95, seed: int = 0) -> tuple[float, float, float]:
     """Mean over images with a percentile CI from resampling SCENES with replacement.
