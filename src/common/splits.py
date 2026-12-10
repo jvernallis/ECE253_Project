@@ -56,7 +56,8 @@ def write_splits(splits: Mapping[str, Sequence[str]], out_dir: str | Path, prefi
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     for name in SPLITS:
-        (out_dir / f"{prefix}{name}.txt").write_text("\n".join(splits.get(name, [])) + "\n")
+        (out_dir / f"{prefix}{name}.txt").write_text("\n".join(splits.get(name, [])) + "\n",
+                                                   encoding="utf-8", newline="\n")
 
 
 def read_splits(split_dir: str | Path, prefix: str = "") -> dict[str, list[str]]:
@@ -64,7 +65,7 @@ def read_splits(split_dir: str | Path, prefix: str = "") -> dict[str, list[str]]
     out = {}
     for name in SPLITS:
         f = split_dir / f"{prefix}{name}.txt"
-        out[name] = [ln.strip() for ln in f.read_text().splitlines() if ln.strip()] if f.exists() else []
+        out[name] = [ln.strip() for ln in f.read_text(encoding="utf-8").splitlines() if ln.strip()] if f.exists() else []
     check_disjoint(out)
     return out
 

@@ -26,7 +26,7 @@ def load_config(path: str | Path) -> dict[str, Any]:
     """Load a YAML config. A top-level `include: [a.yaml, ...]` list is merged first
     (paths relative to the including file), then the file's own keys override it."""
     path = Path(path)
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f) or {}
     includes = cfg.pop("include", []) or []
     merged: dict[str, Any] = {}

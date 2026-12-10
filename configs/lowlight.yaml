@@ -34,6 +34,9 @@ methods:
   # learned
   - {label: zerodce_released, type: zerodce, weights: third_party/weights/zerodce/Epoch99.pth}
   - {label: zerodce_finetuned, type: zerodce, weights: results/checkpoints/zerodce_E0.6.pth, enabled: false}
+  # own photos only: 5-fold CV fine-tuned checkpoints (experiments/own_cv_finetune.py)
+  - {label: zerodce_finetuned_cv, type: zerodce, weights_by_fold: "results/checkpoints/own_cv/zerodce_E0.6_fold{fold}.pth",
+     only_sources: [own]}
 
 tune:                              # validation split only
   gamma: {gamma: [0.3, 0.4545, 0.6]}

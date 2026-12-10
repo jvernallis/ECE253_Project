@@ -94,7 +94,13 @@ class BlurPairDataset(Dataset):
 
 def finetune(model: torch.nn.Module, dataset: Dataset, epochs: int = 3, batch_size: int = 4,
              lr: float = 1e-5, weight_decay: float = 0.0, max_iters: int | None = None,
-             device: str = "auto", log_every: int = 10, grad_clip: float = 1.0) -> tuple[torch.nn.Module, list[float]]:
+             device: str = "auto", log_every: int = 10, grad_clip: float = 1.0,
+             accum_steps: int = 1) -> tuple[torch.nn.Module, list[float]]:
+    """`batch_size` is the effective batch per optimizer step; with accum_steps > 1 it is
+    split into accum_steps micro-batches whose gradients are averaged (same update, less
+    memory: used on the 16 GB M1). `max_iters` and the history count optimizer steps."""
+    if batch_size % accum_steps:
+        raise ValueError("batch_size must be a multiple of accum_steps")
     dev = get_device(device)
     log = get_logger("finetune_nafnet")
     model = model.to(dev).train()
@@ -102,18 +108,26 @@ def finetune(model: torch.nn.Module, dataset: Dataset, epochs: int = 3, batch_si
         p.requires_grad_(True)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay, betas=(0.9, 0.9))
     loss_fn = PSNRLoss()
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=0)
+    loader = DataLoader(dataset, batch_size=batch_size // accum_steps, shuffle=True, num_workers=0,
+                        drop_last=accum_steps > 1)
     history: list[float] = []
     it = 0
     for ep in range(epochs):
-        for blurred, sharp in loader:
-            blurred, sharp = blurred.to(dev), sharp.to(dev)
-            loss = loss_fn(model(blurred), sharp)
+        batches = iter(loader)
+        while True:
+            micro = [b for _, b in zip(range(accum_steps), batches)]
+            if len(micro) < accum_steps:
+                break
             opt.zero_grad()
-            loss.backward()
+            total = 0.0
+            for blurred, sharp in micro:
+                blurred, sharp = blurred.to(dev), sharp.to(dev)
+                loss = loss_fn(model(blurred), sharp) / accum_steps
+                loss.backward()
+                total += float(loss.item())
             torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
             opt.step()
-            history.append(float(loss.item()))
+            history.append(total)
             it += 1
             if it % log_every == 0:
                 log.info("epoch %d iter %d loss %.4f", ep, it, history[-1])

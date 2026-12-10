@@ -17,7 +17,12 @@ CLAUDE.md
 
 # Datasets (never commit raw data)
 data/raw/*
+# our own photos: too large for git, shared separately as own.zip (see data/README.md)
+data/raw/own/
+data/raw/own.zip
 data/external/*
+# own-photo spreadsheet (raw data); data/own_photos.csv is committed
+data/*.xlsx
 !data/raw/.gitkeep
 !data/external/.gitkeep
 
@@ -34,3 +39,9 @@ results/**/*.npy
 results/**/*.npz
 results/**/checkpoints/
 *.log
+
+# Progress-report slides and speaker notes (kept out of git)
+reports/progress_report/
+*.pptx
+*progress_report*
+reports/final_presentation/

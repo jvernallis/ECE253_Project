@@ -72,3 +72,14 @@ def test_imagenet_style_50_per_class():
     s2c = {f"img{c}_{i}": str(c) for c in range(3) for i in range(50)}
     sp = make_scene_splits(s2c)
     assert [len(sp[k]) for k in ("adapt", "val", "test")] == [90, 30, 30]
+
+
+def test_thin_scenes_spreads_and_keeps_whole_scenes():
+    from pathlib import Path as _P
+    from src.common.experiment import Item, thin_scenes
+    items = [Item(f"s{k:02d}", "val", f"c{k}", k, "blur", "real", _P("x"), _P("x"), lv)
+             for k in range(30) for lv in ("ref", "lv1")]
+    out = thin_scenes(items, 10)
+    kept = list(dict.fromkeys(i.scene_id for i in out))
+    assert len(kept) == 10 and kept[0] == "s00" and kept[-1] == "s29" and len(out) == 20
+    assert thin_scenes(items, None) == items and thin_scenes(items, 99) == items

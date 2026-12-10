@@ -39,6 +39,10 @@ methods:
   # learned
   - {label: nafnet_released, type: nafnet, weights: third_party/weights/nafnet/NAFNet-GoPro-width64.pth}
   - {label: nafnet_finetuned, type: nafnet, weights: results/checkpoints/nafnet_finetuned.pth, enabled: false}
+  # own photos only: 5-fold CV fine-tuned checkpoints, each photo restored by the model that
+  # never saw it (experiments/own_cv_finetune.py; see docs/decisions.md, Stage 3 redesign)
+  - {label: nafnet_finetuned_cv, type: nafnet, weights_by_fold: "results/checkpoints/own_cv/nafnet_fold{fold}.pth",
+     only_sources: [own]}
 
 tune:                              # validation split only
   unsharp: {amount: [0.5, 1.0, 2.0], radius: [1.0, 2.0, 4.0]}

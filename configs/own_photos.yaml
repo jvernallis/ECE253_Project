@@ -1,0 +1,25 @@
+# Shared settings for runs on our own photos (Stage 3, redesigned 2026-12-02;
+# see docs/decisions.md). Included AFTER an experiment config, e.g.
+#   include: [blur.yaml, own_photos.yaml]
+# The 100 photos (data/own_photos.csv, built by experiments/import_own_photos.py) are
+# clean inputs that get the same synthetic degradations as Stage 2. Rows are
+# source=synthetic, dataset=own_photos. All photos are test data: nothing is tuned on them.
+classes_file: configs/own_classes.yaml
+paths:
+  own_manifest: data/own_photos.csv
+data:
+  source: own
+eval_splits: [test]
+# Our photos are 1536x2048; ImageNet val images are typically 500 px on the long side and
+# Stage 2 ran them at native size. Restoring at a 500 px long side keeps the blur length L
+# (pixels), the ImageNet-C kernels and the Eq. 6 noise at the same scale relative to the
+# image, and to the classifier's 224 px crop, as in Stage 2.
+working_long_side: 500
+allow_upscale: false
+own_cv:
+  n_folds: 5                 # folds are fixed in data/own_photos.csv (by scene)
+  log_dir: results/own_cv_finetune
+  nafnet:                    # overrides of nafnet_finetune for the CV runs
+    accum_steps: 2           # effective batch 4 as 2 x 2 (batch 4 at 256 px overflows 16 GB on the M1)
+  nafnet_output: "results/checkpoints/own_cv/nafnet_fold{fold}.pth"
+  zerodce_output: "results/checkpoints/own_cv/zerodce_E0.6_fold{fold}.pth"

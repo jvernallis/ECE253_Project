@@ -1,0 +1,16 @@
+{
+  "chosen": {
+    "conv_A_gated": {
+      "gates.luma_max": 0.15,
+      "gates.blur_min_score": 0.65
+    },
+    "conv_B_gated": {
+      "gates.luma_max": 0.15,
+      "gates.blur_min_score": 0.65
+    }
+  },
+  "source_files": {
+    "conv_A_gated": "results/04_composite_mpc1/synthetic/chosen_params.json",
+    "conv_B_gated": "results/04_composite_mpc1/synthetic/chosen_params.json"
+  }
+}

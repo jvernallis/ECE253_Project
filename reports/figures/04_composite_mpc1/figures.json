@@ -1,0 +1,52 @@
+{
+  "method_compared": "conv_A_enhance_then_deblur",
+  "classifier_for_selection": "resnet50",
+  "examples": [
+    {
+      "scene_id": "imagenet/padlock/001588647275236",
+      "condition": "composite_c1",
+      "group": "fixed",
+      "dp": 0.36263298615813255
+    },
+    {
+      "scene_id": "imagenet/water_bottle/019320228514353",
+      "condition": "composite_c2",
+      "group": "fixed",
+      "dp": 0.33560332912020385
+    },
+    {
+      "scene_id": "imagenet/banana/0287702090232014",
+      "condition": "composite_c1",
+      "group": "broke",
+      "dp": -0.6629024719586596
+    },
+    {
+      "scene_id": "imagenet/cell_phone/348729328093929",
+      "condition": "composite_c2",
+      "group": "broke",
+      "dp": -0.2978694560006261
+    },
+    {
+      "scene_id": "imagenet/table_lamp/027366859753955",
+      "condition": "composite_c3",
+      "group": "unrecovered",
+      "dp": 0.039026450365781784
+    },
+    {
+      "scene_id": "imagenet/padlock/001588647275236",
+      "condition": "composite_c2",
+      "group": "unrecovered",
+      "dp": 0.01747441029874608
+    }
+  ],
+  "figures": [
+    "synthetic_example_fixed_00_padlock_composite_c1.png",
+    "synthetic_example_fixed_01_water_bottle_composite_c2.png",
+    "synthetic_example_broke_02_banana_composite_c1.png",
+    "synthetic_example_broke_03_cell_phone_composite_c2.png",
+    "synthetic_example_unrecovered_04_table_lamp_composite_c3.png",
+    "synthetic_example_unrecovered_05_padlock_composite_c2.png",
+    "synthetic_severity_composite_padlock.png"
+  ],
+  "prediction_mismatches_vs_csv": 1
+}

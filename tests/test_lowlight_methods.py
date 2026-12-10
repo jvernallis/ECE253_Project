@@ -86,3 +86,55 @@ def test_conventional_pipeline_variants(dark):
     assert ic["sigma_used"] == 0
     # denoising before enhancement leaves less noise than no denoising
     assert estimate_noise_sigma(a) < estimate_noise_sigma(c)
+
+
+def test_bm3d_memoized_result_identical_and_not_aliased():
+    from src.lowlight import denoise as dn
+    rng = np.random.default_rng(0)
+    img = np.clip(rng.uniform(0.2, 0.6, (32, 32, 3)) + rng.normal(0, 0.05, (32, 32, 3)), 0, 1).astype(np.float32)
+    dn._CACHE.clear()
+    a = dn.denoise(img, 0.05)
+    assert len(dn._CACHE) == 1
+    b = dn.denoise(img.copy(), 0.05)                     # same bytes -> cache hit
+    assert len(dn._CACHE) == 1 and np.array_equal(a, b)
+    # BM3D itself is not bit-reproducible across calls (~1e-7 float noise), so compare loosely
+    assert np.allclose(a, dn._denoise_uncached(np.clip(img, 0, 1), 0.05, "bm3d").clip(0, 1), atol=1e-5)
+    b[:] = 0                                             # caller edits must not reach the cache
+    assert np.array_equal(dn.denoise(img, 0.05), a)
+    dn.denoise(img, 0.06)                                # different sigma -> new entry
+    assert len(dn._CACHE) == 2
+
+
+def test_bm3d_grayscale_input_is_finite():
+    """bm3d_rgb returns NaN for R == G == B inputs (zero chroma range); ImageNet has such images."""
+    rng = np.random.default_rng(1)
+    g = np.clip(rng.uniform(0.2, 0.6, (48, 48)) + rng.normal(0, 0.05, (48, 48)), 0, 1).astype(np.float32)
+    img = np.repeat(g[..., None], 3, axis=2)
+    out = denoise(img, 0.05)
+    assert np.all(np.isfinite(out)) and np.allclose(out[..., 0], out[..., 1])
+    assert np.abs(out - g[..., None]).mean() < np.abs(img - 0).mean()      # sanity: not destroyed
+    out2, _ = denoise_adaptive(img * 0.1)
+    assert np.all(np.isfinite(out2))
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("cfg_name", ["lowlight", "composite"])
+def test_all_configured_methods_finite_on_grayscale(cfg_name):
+    from skimage import data
+    from src.common.config import load_config
+    from src.common.methods import build_method
+    from src.common.experiment import active_methods
+    from src.classify.models import DummyClassifier
+    from src.degrade.lowlight import low_light as ll
+    cfg = load_config(f"configs/{cfg_name}.yaml")
+    g = data.camera()[::4, ::4].astype(np.float32) / 255.0
+    clean = np.repeat(g[..., None], 3, axis=2)
+    dark = ll(clean, 0.12, 1.6, 0.0, 2000, np.random.default_rng(0))         # stays exactly gray
+    dark = np.repeat(dark[..., :1], 3, axis=2)
+    ctx = {"ref": clean, "true_psf": None, "sel_classifier": DummyClassifier()}
+    for m in active_methods(cfg):
+        if m["type"] in ("nafnet", "zerodce") or "nafnet" in str(m) or "zerodce" in str(m):
+            continue                                                          # weights tests cover these
+        for x in (clean, dark):
+            out, _ = build_method(m, {}, "cpu")(x, ctx)
+            assert np.all(np.isfinite(out)), m["label"]

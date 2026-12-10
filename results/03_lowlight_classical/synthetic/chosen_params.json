@@ -1,0 +1,9 @@
+{
+  "gamma": {
+    "gamma": 0.6
+  },
+  "msrcr_adapted": {
+    "retinex.target_median": 0.3,
+    "sigma_factor": 0.75
+  }
+}

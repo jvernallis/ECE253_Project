@@ -1,0 +1,449 @@
+{
+  "timestamp": "2026-12-04T03:45:11",
+  "platform": "macOS-15.7.7-arm64-arm-64bit",
+  "packages": {
+    "python": "3.11.18",
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "skimage": "0.26.0",
+    "cv2": "5.0.0",
+    "torch": "2.15.0",
+    "torchvision": "0.29.2",
+    "pandas": "3.1.1",
+    "matplotlib": "3.11.2",
+    "yaml": "6.0.3",
+    "bm3d": "unknown",
+    "imagecorruptions": "1.1.2",
+    "PIL": "13.0.0"
+  },
+  "git": {
+    "commit": "949efbd55f3fb1bb771d091db5ace3e49f7bdaa9",
+    "dirty": true
+  },
+  "third_party": {
+    "nafnet": {
+      "repo": "https://github.com/megvii-research/NAFNet",
+      "commit": "2b4af71ebe098a92a75910c233a3965a3e93ede4",
+      "files": [
+        "basicsr/models/archs/NAFNet_arch.py",
+        "basicsr/models/archs/local_arch.py",
+        "basicsr/models/archs/arch_util.py (LayerNorm2d excerpt)"
+      ],
+      "license": "MIT",
+      "weights": "NAFNet-GoPro-width64.pth (Google Drive id 1S0PVRbyTakYY9a82kujgZLbMihfNBLfC)",
+      "weights_sha256": "329d3ab4077b8d6b7ff61de376e483714667960bf85be027bf4335cda701196f"
+    },
+    "zerodce": {
+      "repo": "https://github.com/Li-Chongyi/Zero-DCE",
+      "commit": "e0f4adc54d0f23348c4a9b84acc08fe8778d5bfd",
+      "files": [
+        "Zero-DCE_code/model.py",
+        "Zero-DCE_code/Myloss.py"
+      ],
+      "license": "README: academic research only, CC BY-NC 4.0 (no LICENSE file in repo)",
+      "weights": "Zero-DCE_code/snapshots/Epoch99.pth",
+      "weights_sha256": "a4395acb874f320375d9704997cef874eaaaaa26a1777ceb29a92b70f74c3612"
+    }
+  },
+  "config_hash": "fcdcb3f1d69d",
+  "config": {
+    "seed": 253,
+    "device": "auto",
+    "classes_file": "configs/own_classes.yaml",
+    "paths": {
+      "imagenet_subset": "data/external/imagenet_val30",
+      "gopro": "data/external/GoPro",
+      "lol": "data/external/LOL",
+      "raw": "data/raw",
+      "splits": "data/splits",
+      "results": "results",
+      "weights_dir": "third_party/weights",
+      "own_manifest": "data/own_photos.csv"
+    },
+    "working_long_side": 500,
+    "allow_upscale": false,
+    "classifiers": {
+      "resnet50": {
+        "weights": "IMAGENET1K_V2"
+      },
+      "vit_b_16": {
+        "weights": "IMAGENET1K_V1"
+      }
+    },
+    "batch_size": 32,
+    "splits": {
+      "fractions": [
+        0.6,
+        0.2,
+        0.2
+      ]
+    },
+    "bootstrap": {
+      "n_boot": 2000,
+      "ci": 0.95
+    },
+    "_config_path": "configs/own_photos.yaml",
+    "degradations": {
+      "imagenet_c": {
+        "type": "imagenet_c",
+        "severities": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "eq5": {
+        "type": "eq5",
+        "lengths": [
+          5,
+          10,
+          15,
+          20,
+          30,
+          40
+        ],
+        "angle": "random",
+        "noise_sigma": 0.005
+      },
+      "eq6": {
+        "type": "eq6",
+        "Q": 2000,
+        "levels": [
+          {
+            "kappa": 0.5,
+            "gamma": 1.2,
+            "sigma": 0.005
+          },
+          {
+            "kappa": 0.25,
+            "gamma": 1.4,
+            "sigma": 0.01
+          },
+          {
+            "kappa": 0.12,
+            "gamma": 1.6,
+            "sigma": 0.015
+          },
+          {
+            "kappa": 0.06,
+            "gamma": 1.8,
+            "sigma": 0.02
+          },
+          {
+            "kappa": 0.03,
+            "gamma": 2.0,
+            "sigma": 0.025
+          }
+        ]
+      },
+      "composite": {
+        "type": "composite",
+        "Q": 2000,
+        "combos": [
+          {
+            "L": 10,
+            "kappa": 0.25,
+            "gamma": 1.4,
+            "sigma": 0.01
+          },
+          {
+            "L": 20,
+            "kappa": 0.12,
+            "gamma": 1.6,
+            "sigma": 0.015
+          },
+          {
+            "L": 30,
+            "kappa": 0.06,
+            "gamma": 1.8,
+            "sigma": 0.02
+          }
+        ]
+      }
+    },
+    "output_dir": "results/03_lowlight_own",
+    "data": {
+      "source": "own",
+      "artifact": "lowlight",
+      "levels": [
+        "lv1",
+        "lv2",
+        "lv3"
+      ],
+      "include_ref": true
+    },
+    "eval_splits": [
+      "test"
+    ],
+    "conditions": [
+      {
+        "type": "clean"
+      },
+      {
+        "use": "eq6"
+      }
+    ],
+    "retinex_fixed": {
+      "scales": [
+        15,
+        80,
+        250
+      ],
+      "mapping": "fixed",
+      "black_pct": 1.0,
+      "white_pct": 99.0
+    },
+    "retinex_auto": {
+      "scales": [
+        15,
+        80,
+        250
+      ],
+      "mapping": "auto",
+      "target_median": 0.45,
+      "black_pct": 1.0,
+      "white_pct": 99.0
+    },
+    "methods": [
+      {
+        "label": "none",
+        "type": "none"
+      },
+      {
+        "label": "histeq",
+        "type": "histeq"
+      },
+      {
+        "label": "gamma",
+        "type": "gamma",
+        "gamma": 0.4545
+      },
+      {
+        "label": "msrcr_unmodified",
+        "type": "retinex",
+        "retinex": {
+          "scales": [
+            15,
+            80,
+            250
+          ],
+          "mapping": "fixed",
+          "black_pct": 1.0,
+          "white_pct": 99.0
+        },
+        "denoiser": "none",
+        "sigma_mode": "none"
+      },
+      {
+        "label": "msrcr_adapted",
+        "type": "retinex",
+        "retinex": {
+          "scales": [
+            15,
+            80,
+            250
+          ],
+          "mapping": "auto",
+          "target_median": 0.45,
+          "black_pct": 1.0,
+          "white_pct": 99.0
+        },
+        "denoiser": "bm3d",
+        "sigma_mode": "adaptive",
+        "sigma_factor": 1.0,
+        "order": "denoise_first"
+      },
+      {
+        "label": "msrcr_adapted_no_denoise",
+        "type": "retinex",
+        "retinex": {
+          "scales": [
+            15,
+            80,
+            250
+          ],
+          "mapping": "auto",
+          "target_median": 0.45,
+          "black_pct": 1.0,
+          "white_pct": 99.0
+        },
+        "denoiser": "none",
+        "sigma_mode": "none"
+      },
+      {
+        "label": "msrcr_adapted_fixed_sigma",
+        "type": "retinex",
+        "retinex": {
+          "scales": [
+            15,
+            80,
+            250
+          ],
+          "mapping": "auto",
+          "target_median": 0.45,
+          "black_pct": 1.0,
+          "white_pct": 99.0
+        },
+        "denoiser": "bm3d",
+        "sigma_mode": "fixed",
+        "fixed_sigma": 0.02
+      },
+      {
+        "label": "msrcr_adapted_enhance_first",
+        "type": "retinex",
+        "retinex": {
+          "scales": [
+            15,
+            80,
+            250
+          ],
+          "mapping": "auto",
+          "target_median": 0.45,
+          "black_pct": 1.0,
+          "white_pct": 99.0
+        },
+        "denoiser": "bm3d",
+        "sigma_mode": "adaptive",
+        "order": "enhance_first"
+      },
+      {
+        "label": "msrcr_fixed_map_denoise",
+        "type": "retinex",
+        "retinex": {
+          "scales": [
+            15,
+            80,
+            250
+          ],
+          "mapping": "fixed",
+          "black_pct": 1.0,
+          "white_pct": 99.0
+        },
+        "denoiser": "bm3d",
+        "sigma_mode": "adaptive"
+      },
+      {
+        "label": "zerodce_released",
+        "type": "zerodce",
+        "weights": "third_party/weights/zerodce/Epoch99.pth"
+      },
+      {
+        "label": "zerodce_finetuned",
+        "type": "zerodce",
+        "weights": "results/checkpoints/zerodce_E0.6.pth",
+        "enabled": false
+      },
+      {
+        "label": "zerodce_finetuned_cv",
+        "type": "zerodce",
+        "weights_by_fold": "results/checkpoints/own_cv/zerodce_E0.6_fold{fold}.pth",
+        "only_sources": [
+          "own"
+        ]
+      }
+    ],
+    "tune": {
+      "gamma": {
+        "gamma": [
+          0.3,
+          0.4545,
+          0.6
+        ]
+      },
+      "msrcr_adapted": {
+        "retinex.target_median": [
+          0.3,
+          0.4,
+          0.5,
+          0.6
+        ],
+        "sigma_factor": [
+          0.75,
+          1.0,
+          1.5
+        ]
+      }
+    },
+    "zerodce_finetune": {
+      "init_weights": "third_party/weights/zerodce/Epoch99.pth",
+      "exposure": 0.6,
+      "exposure_grid": [
+        0.4,
+        0.5,
+        0.6,
+        0.7
+      ],
+      "output": "results/checkpoints/zerodce_E{E}.pth",
+      "size": 256,
+      "epochs": 10,
+      "batch_size": 8,
+      "lr": 0.0001,
+      "weight_decay": 0.0001,
+      "grad_clip": 0.1
+    },
+    "own_cv": {
+      "n_folds": 5,
+      "log_dir": "results/own_cv_finetune",
+      "nafnet": {
+        "accum_steps": 2
+      },
+      "nafnet_output": "results/checkpoints/own_cv/nafnet_fold{fold}.pth",
+      "zerodce_output": "results/checkpoints/own_cv/zerodce_E0.6_fold{fold}.pth"
+    },
+    "chosen_params_from": [
+      "results/03_lowlight_classical/synthetic/chosen_params.json"
+    ],
+    "chosen_params_share": {
+      "msrcr_adapted_no_denoise": "msrcr_adapted",
+      "msrcr_adapted_fixed_sigma": "msrcr_adapted",
+      "msrcr_adapted_enhance_first": "msrcr_adapted",
+      "msrcr_fixed_map_denoise": "msrcr_adapted"
+    }
+  },
+  "chosen_params": {
+    "gamma": {
+      "gamma": 0.6
+    },
+    "msrcr_adapted": {
+      "retinex.target_median": 0.3,
+      "sigma_factor": 0.75
+    },
+    "msrcr_adapted_no_denoise": {
+      "retinex.target_median": 0.3,
+      "sigma_factor": 0.75
+    },
+    "msrcr_adapted_fixed_sigma": {
+      "retinex.target_median": 0.3,
+      "sigma_factor": 0.75
+    },
+    "msrcr_adapted_enhance_first": {
+      "retinex.target_median": 0.3,
+      "sigma_factor": 0.75
+    },
+    "msrcr_fixed_map_denoise": {
+      "retinex.target_median": 0.3,
+      "sigma_factor": 0.75
+    }
+  },
+  "selection_classifier": "resnet50",
+  "n_rows": 13200,
+  "methods": [
+    "gamma",
+    "histeq",
+    "msrcr_adapted",
+    "msrcr_adapted_enhance_first",
+    "msrcr_adapted_fixed_sigma",
+    "msrcr_adapted_no_denoise",
+    "msrcr_fixed_map_denoise",
+    "msrcr_unmodified",
+    "none",
+    "zerodce_finetuned_cv",
+    "zerodce_released"
+  ],
+  "chosen_params_from": [
+    "results/03_lowlight_classical/synthetic/chosen_params.json"
+  ],
+  "merged_from_shards": 2
+}

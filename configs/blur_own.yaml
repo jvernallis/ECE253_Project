@@ -1,0 +1,10 @@
+# Experiment 02 (blur) on our own photos, ALL methods and ablations of configs/blur.yaml
+# plus nafnet_finetuned_cv. Parameters are the Stage 2 ImageNet-validation choices;
+# later files win per method:
+#   02_blur_mpc1      -> wiener_roi_fixed (K = 0.001); the full run did not tune this ablation
+#   02_blur_classical -> unsharp, wiener_unmodified, rl_unmodified (see its TUNING_NOTE.md)
+include: [blur.yaml, own_photos.yaml]
+output_dir: results/02_blur_own
+chosen_params_from:
+  - results/02_blur_mpc1/synthetic/chosen_params.json
+  - results/02_blur_classical/synthetic/chosen_params.json

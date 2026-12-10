@@ -93,3 +93,34 @@ def test_nafnet_released_improves_synthetic_blur(sharp_rgb):
     y = motion_blur(x, 9, 0, noise_sigma=0.005, rng=np.random.default_rng(0))
     out = NAFNetRestorer(device="cpu")(y)
     assert psnr(x, out) > psnr(x, y)
+
+
+def test_nafnet_finetune_grad_accumulation_matches_full_batch():
+    """2 micro-batches of 2 give the same update as one batch of 4 (no shuffling effect:
+    every sample is the same tensor pair, so batch composition does not matter)."""
+    from torch.utils.data import Dataset
+
+    class Fixed(Dataset):
+        def __init__(self):
+            g = torch.Generator().manual_seed(0)
+            self.b, self.s = torch.rand(3, 16, 16, generator=g), torch.rand(3, 16, 16, generator=g)
+
+        def __len__(self):
+            return 8
+
+        def __getitem__(self, i):
+            return self.b, self.s
+
+    def run(accum):
+        torch.manual_seed(1)
+        m = build_nafnet(TINY, local=False)
+        m, hist = finetune_nafnet(m, Fixed(), epochs=1, batch_size=4, lr=1e-3, device="cpu", accum_steps=accum)
+        return m, hist
+    m1, h1 = run(1)
+    m2, h2 = run(2)
+    assert len(h1) == len(h2) == 2
+    assert np.allclose(h1, h2, atol=1e-5)
+    for a, b in zip(m1.state_dict().values(), m2.state_dict().values()):
+        assert torch.allclose(a, b, atol=1e-5)
+    with pytest.raises(ValueError):
+        finetune_nafnet(build_nafnet(TINY, local=False), Fixed(), batch_size=3, accum_steps=2, device="cpu")

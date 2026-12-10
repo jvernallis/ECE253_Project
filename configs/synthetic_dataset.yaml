@@ -1,0 +1,17 @@
+# Saved synthetic degraded dataset (experiments/make_synthetic_dataset.py).
+# The same conditions and seeds as experiment 01 (plus the composite levels), written to
+# disk as 8-bit PNGs and then classified by the frozen classifiers. Everything here is
+# SYNTHETIC: folders are named synthetic_<condition>, and every CSV row has source=synthetic.
+include: [paths.yaml, degradations.yaml]
+data:
+  source: imagenet
+  artifact: none
+splits: [adapt, val, test]
+dataset_dir: data/external/synthetic_imagenet_val30   # not committed; _mpcN appended for samples
+output_dir: results/synthetic_dataset
+conditions:
+  - {type: clean}
+  - {use: imagenet_c}
+  - {use: eq5}
+  - {use: eq6}
+  - {use: composite}

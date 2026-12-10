@@ -140,6 +140,19 @@ def test_prepare_imagenet_subset_kaggle_layout(tmp_path):
     assert counts == {"banana": 2}
 
 
+def test_prepare_imagenet_subset_index_layout(tmp_path):
+    classes = [ClassInfo("banana", 2, "banana"), ClassInfo("laptop", 0, "laptop")]
+    val = tmp_path / "val"
+    for i in (0, 2):  # a partial extraction: folder 00001 is absent
+        build_fake_imagenet(tmp_path / "tmpsrc" / str(i), ("x",), n_per_class=2)
+        (val / f"{i:05d}").mkdir(parents=True)
+        for p in (tmp_path / "tmpsrc" / str(i) / "x").iterdir():
+            p.rename(val / f"{i:05d}" / f"c{i}_{p.name}")
+    counts = prepare_subset(val, tmp_path / "out", classes)
+    assert counts == {"banana": 2, "laptop": 2}
+    assert all(p.name.startswith("c2_") for p in (tmp_path / "out" / "banana").iterdir())
+
+
 def test_fake_tree_images_load(tree):
     s = discover_scenes(tree, "lowlight")[0]
     ref, lv3 = load_image(s.ref), load_image(s.levels["lv3"])
